@@ -1,6 +1,5 @@
 import 'dotenv/config';
-import { generateText } from 'ai';
-import { createOpenAI } from '@ai-sdk/openai';
+
 import { createImageJob, editImageFromBuffer, isImageConfigured } from './image.js';
 import { createVideoJob, editVideoFromBuffer, isVideoConfigured } from './video.js';
 
@@ -153,12 +152,59 @@ export function isConfigured() {
 }
 
 function getClient() {
+  return providerConfig.apiKey() ? { configured: true } : null;
+}
+
+// Direct OpenAI-compatible chat-completions transport. This replaces the
+// Vercel AI SDK without changing provider selection, prompts, temperatures,
+// model roles, or the existing heuristic fallbacks.
+async function generateTextCompat({ model, system, prompt, messages, temperature = 0.7 }) {
   const apiKey = providerConfig.apiKey();
-  if (!apiKey) return null;
-  return createOpenAI({
-    apiKey,
-    baseURL: normalizeBaseURL(providerConfig.baseURL)
+  if (!apiKey) throw new Error(`Missing API key for provider: ${PROVIDER}`);
+
+  const requestMessages = [
+    ...(system ? [{ role: 'system', content: system }] : []),
+    ...(Array.isArray(messages)
+      ? messages
+      : [{ role: 'user', content: String(prompt || '') }])
+  ];
+
+  const response = await fetch(`${normalizeBaseURL(providerConfig.baseURL)}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${apiKey}`,
+      'content-type': 'application/json',
+      accept: 'application/json'
+    },
+    body: JSON.stringify({
+      model,
+      messages: requestMessages,
+      temperature
+    })
   });
+
+  const raw = await response.text();
+  let data;
+  try {
+    data = raw ? JSON.parse(raw) : {};
+  } catch {
+    data = { error: raw };
+  }
+
+  if (!response.ok) {
+    const message = data.error?.message || data.message || data.error || `LLM request failed (${response.status})`;
+    const error = new Error(String(message));
+    error.status = response.status;
+    error.details = data;
+    throw error;
+  }
+
+  const content = data.choices?.[0]?.message?.content;
+  const text = Array.isArray(content)
+    ? content.map((part) => typeof part === 'string' ? part : part?.text || '').join('')
+    : String(content || '');
+  if (!text) throw new Error('LLM provider returned an empty response');
+  return { text };
 }
 
 export function chooseModel({ model, task } = {}) {
@@ -238,8 +284,8 @@ async function decideAction(client, message, history, attachmentKind = null) {
     : '';
 
   try {
-    const { text } = await generateText({
-      model: client.chat(MODEL_ROLES.fast),
+    const { text } = await generateTextCompat({
+      model: MODEL_ROLES.fast,
       system: ROUTER_PROMPT,
       temperature: 0,
       prompt: `${context ? `Conversation so far:\n${context}\n\n` : ''}Latest user message:\n"""\n${message || '(no text)'}\n"""${attachmentNote}`
@@ -267,8 +313,8 @@ export async function classifyRequest({ message, history = [], attachmentKind = 
 
 async function enhancePrompt(client, prompt, kind, { edit = false, history = [] } = {}) {
   try {
-    const { text } = await generateText({
-      model: client.chat(chooseModel()),
+    const { text } = await generateTextCompat({
+      model: chooseModel(),
       system: edit ? EDIT_PROMPT_ENGINEER_PROMPT(kind) : PROMPT_ENGINEER_PROMPT(kind),
       temperature: edit ? 0.4 : 0.7,
       prompt: `${history.length ? `Recent conversation context (for intent only):\\n${history.slice(-4).map((m) => `${m.role}: ${String(m.content || '').slice(0, 500)}`).join('\\n')}\\n\\n` : ''}${edit ? `User edit instruction: ${prompt}` : `User request: ${prompt}`}`
@@ -295,8 +341,8 @@ async function chatReply(client, message, history) {
     { role: 'user', content: message }
   ];
 
-  const { text } = await generateText({
-    model: client.chat(chooseModel()),
+  const { text } = await generateTextCompat({
+    model: chooseModel(),
     system: CHAT_SYSTEM_PROMPT,
     temperature: 0.2,
     messages
