@@ -113,11 +113,16 @@ export async function withMagicHourKeyRotation(operation) {
       return await operation(apiKey);
     } catch (err) {
       lastErr = err;
-      if (!isInsufficientCreditsError(err)) throw err;
+      if (!shouldRotateMagicHourKey(err)) throw err;
     }
   }
 
-  throw allKeysOutOfCreditsError(lastErr);
+  const exhausted = allKeysOutOfCreditsError(lastErr);
+  exhausted.message = `All configured Magic Hour API keys failed. Last error: ${lastErr?.message || 'unknown error'}`;
+  exhausted.code = lastErr?.code || 'all_keys_failed';
+  exhausted.status = lastErr?.status || 502;
+  exhausted.details = { keysTried: KEYS.length, lastStatus: lastErr?.status || null, lastCode: lastErr?.code || null };
+  throw exhausted;
 }
 
 export async function requestWithMagicHourFallback(path, options = {}) {
