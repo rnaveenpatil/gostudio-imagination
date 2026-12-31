@@ -163,8 +163,7 @@ GoStudio uses separate services for text and media:
 Check the provider dashboards before generating. Free offers, credits, model availability, and prices can change.
 
 Useful links:
-- [fal.ai model API pricing](https://fal.ai/docs/documentation/model-apis/pricing) — prepaid, usage-based billing.
-- [fal.ai pricing](https://fal.ai/pricing)
+
 - [Free.ai API](https://free.ai/api/)
 - [Free.ai developer plans](https://free.ai/developer/)
 - [Magic Hour pricing](https://magichour.ai/pricing)
