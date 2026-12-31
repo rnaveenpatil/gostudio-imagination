@@ -496,7 +496,7 @@ export async function orchestrateChat({ message, history = [], model, task, atta
         mimetype: attachment.mimetype,
         duration: attachment.duration
       });
-      const videoModel = job.model || process.env.FAL_VIDEO_EDIT_MODEL || 'minimax/h3/reference-to-video';
+      const videoModel = job.model || process.env.FAL_VIDEO_EDIT_MODEL || 'kling/v4/video-to-video/edit';
       return {
         type: 'video',
         action: 'edit_video',
