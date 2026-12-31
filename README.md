@@ -83,29 +83,61 @@ You enter a prompt or upload media
                 |
                 v
           Express backend
+       (Node.js — no AI model)
                 |
                 v
            Orchestrator
                 |
-       Understand the request
+                v
+    Understand / classify request
+    Text LLM: MODEL_FAST
+    Purpose: choose image, video,
+    chat, or refusal
                 |
        +--------+---------+
        |                  |
        v                  v
-  Text LLM             Guardrails
-       |
-       v
-  Improve prompt if needed
-       |
-       v
-  Magic Hour image/video API
-       |
-       v
-  Wait for job to finish
-       |
-       v
-  Show the result in GoStudio
+  Guardrails          Prompt enhancement
+  Code checks +       Text LLM: MODEL_DEFAULT
+  LLM system rules    Purpose: rewrite the
+  (not a separate     user's prompt clearly
+  AI model)                |
+       |                  |
+       +--------+---------+
+                |
+                v
+       Magic Hour media API
+       Image generation: MAGICHOUR_IMAGE_MODEL
+       Image editing: MAGICHOUR_EDIT_MODEL
+       Video generation: MAGICHOUR_VIDEO_MODEL
+       Video editing: MAGICHOUR_VIDEO_EDIT_MODEL
+                |
+                v
+       Check job status with Magic Hour
+       (API polling — no AI model)
+                |
+                v
+       Display the finished result
+       in GoStudio (no AI model)
 ```
+
+### AI model used at each stage
+
+| Stage | Model / service | Purpose |
+| --- | --- | --- |
+| Request classification | Selected text provider + `MODEL_FAST` | Reads the latest request and classifies it as image, video, chat, or refusal. |
+| Guardrails | Code-based injection checks + LLM system prompt | Blocks prompt-injection patterns and keeps the assistant within image/video scope. This is not a separate guardrail model. |
+| Prompt enhancement | Selected text provider + `MODEL_DEFAULT` | Converts the user's request or edit instruction into a clearer media prompt. |
+| Image generation | Magic Hour + `MAGICHOUR_IMAGE_MODEL` (default: `z-image-turbo`) | Generates a new image from the enhanced prompt. |
+| Image editing | Magic Hour + `MAGICHOUR_EDIT_MODEL` (default: `flux-2-klein`) | Edits the uploaded image using the enhanced edit instruction. |
+| Video generation | Magic Hour + `MAGICHOUR_VIDEO_MODEL` (default: `minimax-h3`) | Generates a video from the enhanced prompt. |
+| Video editing | Magic Hour + `MAGICHOUR_VIDEO_EDIT_MODEL` (default: `ltx-2.5`) | Edits the uploaded video using the enhanced edit instruction. |
+| Job tracking | Magic Hour job-status API | Checks whether generation/editing is queued, processing, complete, or failed. No LLM is called for polling. |
+| Result display | GoStudio frontend | Displays the generated media. No AI model is called at this stage. |
+
+**Which text LLM is selected?** `AI_PROVIDER` selects Free.ai (default), Inferway, OpenAI, or OpenRouter. The actual model ID comes from `MODEL_FAST` for request classification and `MODEL_DEFAULT` for prompt enhancement/chat, falling back to the selected provider's configured default. For example, OpenAI defaults to `gpt-4o-mini`; Free.ai defaults to `auto`. If the text LLM is unavailable, request classification can fall back to attachment handling or simple keyword-based routing, and prompt enhancement falls back to the original prompt.
+
+The model IDs above are defaults, not guarantees that a particular model is available on your account. You can override them in `backend/.env`.
 
 ## 🧩 Main mechanisms — simply explained
 
@@ -235,14 +267,24 @@ Add your text-provider and Magic Hour keys in the Render service's **Environment
 | `GET` | `/api/video/:id` | Check video job status |
 | `GET` | `/api/video/:id/content` | Get generated video |
 
-## 🖼️ Example creations
+## 🖼️ All images in the assets folder
 
-Here are examples generated with GoStudio:
+The gallery below includes **every image currently stored in `assets/`**: the application screenshot and both generated examples.
+
+### Application screenshot
+
+<p align="center">
+  <img src="assets/Screenshot%20From%202026-12-31%2020-59-47.png" alt="GoStudio application screenshot" width="100%">
+</p>
+
+### Generated examples
 
 <p align="center">
   <img src="assets/gostudio-image-cmyayq8qp01pgik01j7h1kqrs.png" alt="GoStudio generated image example one" width="48%">
   <img src="assets/gostudio-image-cmybpysm201gxm801scs7vpdv.png" alt="GoStudio generated image example two" width="48%">
 </p>
+
+**Assets included:** 3 images total — 1 application screenshot and 2 generated examples.
 
 ## 📁 Project structure
 
