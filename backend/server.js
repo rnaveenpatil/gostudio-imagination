@@ -126,16 +126,16 @@ app.get('/api/models', (req, res) => {
   res.json({
     ...getOrchestratorInfo(),
     image: {
-      provider: 'magichour',
+      provider: 'fal',
       configured: isImageConfigured(),
-      model: process.env.MAGICHOUR_IMAGE_MODEL || 'z-image-turbo',
-      editModel: process.env.MAGICHOUR_EDIT_MODEL || 'flux-2-klein'
+      model: process.env.FAL_IMAGE_MODEL || 'fal-ai/z-image/turbo',
+      editModel: process.env.FAL_IMAGE_EDIT_MODEL || 'fal-ai/z-image/turbo/image-to-image'
     },
     video: {
-      provider: 'magichour',
+      provider: 'fal',
       configured: isVideoConfigured(),
-      model: process.env.MAGICHOUR_VIDEO_MODEL || 'minimax-h3',
-      editModel: process.env.MAGICHOUR_VIDEO_EDIT_MODEL || 'ltx-2.5'
+      model: process.env.FAL_VIDEO_MODEL || 'minimax/h3/text-to-video',
+      editModel: process.env.FAL_VIDEO_EDIT_MODEL || 'minimax/h3/reference-to-video'
     }
   });
 });
