@@ -1,186 +1,181 @@
 # GoStudio Imagination
 
 <p align="center">
-  <strong>Turn ideas into images and videos — then refine them with natural language.</strong>
+  <strong>Create and edit images and videos using simple text instructions.</strong>
+</p>
+
+<div align="center">
+  <a href="https://gostudio-imagination.onrender.com/">
+    <img src="https://img.shields.io/badge/🚀_OPEN_LIVE_APP-Try_GoStudio-16A34A?style=for-the-badge" alt="Open the live GoStudio app">
+  </a>
+  <a href="https://github.com/rnaveenpatil/gostudio-imagination">
+    <img src="https://img.shields.io/badge/⭐_VIEW_SOURCE-GitHub-24292F?style=for-the-badge&logo=github" alt="View source code">
+  </a>
+</div>
+
+<p align="center">
+  <img src="assets/Screenshot%20From%202026-12-31%2020-59-47.png" alt="GoStudio Imagination application preview" width="88%">
 </p>
 
 <p align="center">
-  <a href="https://gostudio-imagination.onrender.com/"><img src="https://img.shields.io/badge/🚀_Open_Live_App-Try_GoStudio-111111?style=for-the-badge" alt="Open GoStudio Imagination"></a>
-  <a href="https://github.com/rnaveenpatil/gostudio-imagination"><img src="https://img.shields.io/badge/GitHub-Source_Code-181717?style=for-the-badge&logo=github" alt="Source code"></a>
-</p>
-
-<p align="center">
-  <em>Live application deployed on Render</em>
+  <em>Live app hosted on Render</em>
 </p>
 
 ---
 
-GoStudio Imagination is an AI-powered creative web application. Describe what you want in plain English, and the app routes your request to an image or video workflow. You can also upload an existing image or video and ask the AI to edit it.
+## What is GoStudio?
 
-The project combines a lightweight web interface, an LLM-powered orchestrator, and Magic Hour's media-generation APIs.
+GoStudio is an AI-powered image and video creation app. Write what you want in normal English. The app understands your request, improves the prompt when needed, and sends it to the right media service.
 
-## ✨ What you can do
+You can:
+- Generate images from text.
+- Generate videos from text.
+- Upload an image and ask for edits.
+- Upload a video and ask for edits.
+- Continue a task through a simple chat interface.
 
-| Capability | What it means |
+## Why this AI architecture?
+
+GoStudio uses different tools for different jobs. One tool does not need to do everything.
+
+| Tool | What it does |
 | --- | --- |
-| **Text-to-image** | Describe a scene and generate an image from your prompt. |
-| **Text-to-video** | Describe a scene and generate a video clip. |
-| **Image editing** | Upload a photo and request changes such as background, lighting, colours, or objects. |
-| **Video editing** | Upload a video and describe the changes you want. |
-| **Prompt enhancement** | The text model rewrites short requests into clearer prompts for the media model. |
-| **Conversational workflow** | Use natural language to describe the task and clarify what should change. |
-| **Automatic API-key fallback** | Try another configured Magic Hour key when the current key is rejected for supported account or credit errors. |
+| **Vercel AI SDK** | Connects the app to text LLM providers and helps run text-model requests. |
+| **Free.ai / Inferway / OpenAI / OpenRouter** | Understands user requests, chooses the task, improves prompts, and generates chat replies. |
+| **Magic Hour API** | Generates and edits the actual images and videos. |
+| **Express.js** | Connects the frontend to the AI services through backend API routes. |
 
-## 🖼️ Screenshots
+### Why do we use the Vercel AI SDK?
 
-### Application
+The Vercel AI SDK gives the backend one common way to call different text-model providers. This makes it easier to switch between supported LLM providers without rewriting the app's prompt and orchestration logic.
 
-![GoStudio Imagination application screenshot](assets/Screenshot%20From%202026-12-31%2020-59-47.png)
+For example, the same prompt-enhancement function can use Free.ai, OpenAI, or OpenRouter by changing the provider configuration.
 
-### Generated image examples
+### Why not replace it with the fal SDK?
 
-<p align="center">
-  <img src="assets/gostudio-image-cmyayq8qp01pgik01j7h1kqrs.png" alt="GoStudio generated image example 1" width="48%">
-  <img src="assets/gostudio-image-cmybpysm201gxm801scs7vpdv.png" alt="GoStudio generated image example 2" width="48%">
-</p>
+They solve different problems:
 
-## 🧠 How the AI pipeline works
+- **Vercel AI SDK** is used here for text-model requests and the app's LLM workflow.
+- **fal SDK** is mainly used to call models hosted on fal.ai, including image and video models. It does not directly replace the existing Magic Hour API or the current text-provider setup.
+- **Magic Hour and fal.ai are separate services.** Their API keys, endpoints, model IDs, and request formats are different. A Magic Hour API key cannot be used with fal SDK.
 
-The application uses an **orchestrator**: a piece of backend logic that decides which AI workflow should handle the user's request.
+There is also a cost reason. fal.ai generation uses fal credits and is not a guaranteed free replacement for the current Magic Hour setup. Moving to fal would require a separate fal account/key and paid credits after any promotional credits. We therefore keep the current Magic Hour integration instead of switching services and adding another usage cost.
+
+**In short:** Vercel AI SDK handles the text LLM connection. Magic Hour handles media generation and editing. We keep them because they fit the current app and provider setup.
+
+## How the app works
 
 ```text
-User prompt / uploaded media
-            |
-            v
-      Express backend
-            |
-            v
-       Orchestrator
-            |
-      +-----+------+
-      |            |
-      v            v
- Text-model     Request type
- analysis       and routing
-      |            |
-      +-----+------+
-            |
-            v
-    Prompt enhancement
-            |
-            v
-       Magic Hour API
-       /           \
-   Image jobs     Video jobs
-       \           /
-            |
-            v
-    Poll job status
-            |
-            v
-     Show result in UI
+You enter a prompt or upload media
+                |
+                v
+          Express backend
+                |
+                v
+           Orchestrator
+                |
+       Understand the request
+                |
+       +--------+---------+
+       |                  |
+       v                  v
+  Text LLM             Guardrails
+       |
+       v
+  Improve prompt if needed
+       |
+       v
+  Magic Hour image/video API
+       |
+       v
+  Wait for job to finish
+       |
+       v
+  Show the result in GoStudio
 ```
 
-### 1. Request understanding and orchestration
+## Main mechanisms — simply explained
 
-The backend uses the **Vercel AI SDK** packages (`ai` and `@ai-sdk/openai`) to call an OpenAI-compatible text-model API.
+### 1. Orchestrator
 
-The orchestrator:
-- Reads the latest request and relevant conversation history.
-- Determines whether the user wants image generation, video generation, image editing, video editing, or a short in-scope response.
-- Enhances media prompts before sending them to the generation/editing service.
-- Applies scope and prompt-injection guardrails.
+The orchestrator is the app's decision-maker. It reads the user's message and decides whether the request is for image generation, video generation, image editing, video editing, or a normal in-scope reply. It then sends the task to the correct backend function.
 
-**Important architecture note:** This repository currently uses the Vercel AI SDK with an OpenAI-compatible provider adapter. It does **not** currently include or call the fal.ai SDK. The media generation and editing requests in this codebase are sent to Magic Hour.
+### 2. Prompt enhancement
 
-### 2. Text model — Free.ai
+Users may write short prompts such as "make this cinematic". That may not give an image or video model enough detail.
 
-Free.ai is the default text-model provider in the environment configuration.
+The text LLM rewrites the request into a clearer prompt with useful details while keeping the user's original idea. The improved prompt is then sent to Magic Hour.
 
-- **Base URL:** `https://api.free.ai/v1`
-- **Configured model:** `auto`
-- **Purpose:** Understand the request, classify the task, and improve the prompt.
-- **Why `auto`:** It is Free.ai's general chat model route. The exact underlying model can be selected by the provider, so this project does not claim that one fixed model is always used.
+Prompt enhancement improves the instructions; it does not guarantee a perfect result.
 
-Free.ai currently advertises **30,000 free tokens per day** for its self-hosted models, with a free-plan monthly API request cap of 1,000 requests and a rate limit of 60 requests per minute. The configured `auto` route uses Free.ai's self-hosted models and is covered by that daily pool. This allowance is for the text-model provider; it does not pay for Magic Hour image or video jobs. Provider limits and model availability can change.
+### 3. Fallback system
 
-References: [Free.ai API documentation](https://free.ai/api/) · [Free.ai developer pricing and limits](https://free.ai/developer/)
+An API request can fail because a key is invalid, has no credits, lacks permission, or has reached a rate limit.
 
-### 3. Image and video models — Magic Hour
+GoStudio can try another configured Magic Hour API key for supported errors instead of stopping immediately.
 
-Magic Hour handles the actual media generation and editing. These are the default model IDs configured in this repository:
+Configure keys using:
+- `MAGICHOUR_API_KEY`
+- `MAGICHOUR_API_KEY_2`
+- `MAGICHOUR_API_KEY_3`
+- `MAGICHOUR_API_KEY_4`
 
-| Task | Provider | Configured model |
+**Important:** Multiple keys from the same Magic Hour account do not create extra credits. Use only keys and accounts you are authorized to use. The app does not blindly retry every error: retrying after a timeout or server error could create a duplicate paid job.
+
+### 4. Job status and result handling
+
+Image and video generation can take time. Magic Hour returns a job identifier. GoStudio checks the job status and shows the result when it is ready.
+
+### 5. Safety checks
+
+The backend checks requests against its scope and prompt-injection rules before sending work to the media service. These checks help prevent unrelated or unsafe instructions from controlling the app.
+
+## Models currently configured
+
+These are the default model IDs in the backend environment configuration. Actual availability and cost depend on Magic Hour's current service and your account.
+
+| Task | Provider | Default model |
 | --- | --- | --- |
 | Image generation | Magic Hour | `z-image-turbo` |
 | Image editing | Magic Hour | `flux-2-klein` |
 | Video generation | Magic Hour | `minimax-h3` |
 | Video editing | Magic Hour | `ltx-2.5` |
 
-The model IDs can be changed through environment variables. Availability, output limits, and credit costs depend on the selected model, duration, resolution, account tier, and Magic Hour's current rules.
+## API credits and costs
 
-**How credits work:** Magic Hour uses a separate credit balance from Free.ai. Magic Hour's current FAQ says its standard Basic offer includes **300 signup credits**, plus **100 credits per daily claim for up to seven total claims** (claim eligibility and lifetime limits apply). The FAQ also describes onboarding rewards that can bring the total to up to 600 credits. Check your own account's balance and claim eligibility because offers can vary. These credits are shared by the Magic Hour web app and API; they are not multiplied by creating extra API keys for the same account. Use the app's video estimate endpoint or Magic Hour's calculator to check the cost of a specific job before generating.
+GoStudio uses separate services for text and media:
 
-- [Magic Hour pricing and credit packs](https://magichour.ai/pricing) · [Magic Hour free credits FAQ](https://magichour.ai/faq)
-- [Magic Hour API pricing calculator help](https://help.magichour.ai/en/articles/8350794-api-pricing-calculator-credit-packs-and-auto-reload)
-- [Z-Image Turbo API details](https://magichour.ai/api/image-generator)
-- [MiniMax H3 API details](https://magichour.ai/api/minimax-h3)
-- [LTX-2.5 API details](https://magichour.ai/api/ltx-2-5)
+- **Text requests:** The configured LLM provider (Free.ai by default) applies its own token limits, rate limits, and pricing.
+- **Image/video requests:** Magic Hour uses its own credits. Text-provider free limits do not pay for media generation.
+- **Fallback keys:** Switching keys does not add credits to the same account.
 
-## 🔁 Why the API-key fallback exists
+Check the provider dashboards before generating. Free offers, credits, model availability, and prices can change.
 
-Media generation can fail when an API key has no remaining credits, is invalid, is not permitted to use a model, or is being rate-limited. Instead of stopping immediately, the backend can try another configured Magic Hour key.
+Useful links:
+- [Free.ai API](https://free.ai/api/)
+- [Free.ai developer plans](https://free.ai/developer/)
+- [Magic Hour pricing](https://magichour.ai/pricing)
+- [Magic Hour FAQ](https://magichour.ai/faq)
+- [Magic Hour API pricing help](https://help.magichour.ai/en/articles/8350794-api-pricing-calculator-credit-packs-and-auto-reload)
 
-Configure up to four keys:
+## Technology stack
 
-1. `MAGICHOUR_API_KEY`
-2. `MAGICHOUR_API_KEY_2`
-3. `MAGICHOUR_API_KEY_3`
-4. `MAGICHOUR_API_KEY_4`
+- HTML, CSS, and JavaScript — frontend
+- Node.js — backend runtime
+- Express.js — backend server and API routes
+- Vercel AI SDK — text LLM integration
+- Free.ai, Inferway, OpenAI, and OpenRouter — supported text providers
+- Magic Hour API — image and video generation/editing
+- Multer — uploaded file handling
+- Render — deployment
 
-**Example:** Key 1 receives an insufficient-credit response. The backend tries Key 2. If Key 2 is also rejected for a supported reason, it tries Key 3, and then Key 4. The first successful key is used for that job.
-
-For image/video editing, the source file is uploaded again using the next key because uploaded assets belong to the account associated with that key.
-
-### Which errors trigger fallback?
-
-- Insufficient-credit responses and HTTP `402`
-- Authentication failures (`401`)
-- Permission failures (`403`)
-- Rate-limit responses (`429`)
-
-The code deliberately does **not** automatically retry timeouts, connection loss, or server errors (`5xx`). In those cases, the provider may already have accepted and charged for the job. Blindly submitting the same request again could create duplicate paid jobs.
-
-### A note about using multiple accounts
-
-The fallback feature is for resilience when you have multiple valid, authorized API keys. Multiple keys belonging to the **same account do not create extra credits**; they use that account's balance. If keys belong to separate accounts, each account has its own balance, but only use accounts and keys in ways permitted by the provider's terms. This feature is not a way to bypass free-tier restrictions.
-
-### Fallback limitations
-
-The key used to create a job is remembered in server memory. A server restart clears that mapping. Image status lookups have a read fallback across configured keys; video status polling currently relies on the remembered job key and may fail after a restart if the job was created with a non-primary key. This is a known limitation, not a guarantee of seamless recovery.
-
-## 🛠️ Technology stack
-
-| Technology | Role |
-| --- | --- |
-| HTML, CSS, JavaScript | Browser interface |
-| Node.js | JavaScript runtime for the backend |
-| Express.js | HTTP server and API routes |
-| Vercel AI SDK | Calls the configured text model |
-| `@ai-sdk/openai` | OpenAI-compatible provider adapter |
-| Free.ai | Default text-model API |
-| Magic Hour API | Image/video generation and editing |
-| Multer | Handles uploaded media files |
-| Render | Hosts the deployed web application |
-
-## 🚀 Run locally
+## Run locally
 
 ### Requirements
 
 - Node.js 18 or newer (Node.js 20+ recommended)
-- A Free.ai API key (or a key from another supported text provider)
-- At least one Magic Hour API key
-- Available provider credits for the media jobs you want to run
+- An API key for one supported text provider
+- At least one Magic Hour API key with available credits
 
 ### 1. Clone the repository
 
@@ -189,55 +184,46 @@ git clone https://github.com/rnaveenpatil/gostudio-imagination.git
 cd gostudio-imagination
 ```
 
-### 2. Install backend dependencies
+### 2. Install backend packages
 
 ```bash
 cd backend
 npm install
 ```
 
-### 3. Configure environment variables
-
-Create your local environment file:
+### 3. Add API keys
 
 ```bash
 cp .env.example .env
 ```
 
-Open `backend/.env` and add your API keys:
+Add your keys to `backend/.env`. Example:
 
 ```env
 PORT=3000
 
-# Text model
+# Text LLM provider
 AI_PROVIDER=freeai
-FREE_AI_API_KEY=your_free_ai_api_key
+FREE_AI_API_KEY=your_free_ai_key
 FREE_AI_BASE_URL=https://api.free.ai/v1
 FREE_AI_MODEL=auto
 
-# Magic Hour
-MAGICHOUR_API_KEY=your_magic_hour_api_key
+# Magic Hour media provider
+MAGICHOUR_API_KEY=your_magic_hour_key
 MAGICHOUR_API_KEY_2=
 MAGICHOUR_API_KEY_3=
 MAGICHOUR_API_KEY_4=
-
-# Default media models
-MAGICHOUR_IMAGE_MODEL=z-image-turbo
-MAGICHOUR_EDIT_MODEL=flux-2-klein
-MAGICHOUR_VIDEO_MODEL=minimax-h3
-MAGICHOUR_VIDEO_EDIT_MODEL=ltx-2.5
-MAGICHOUR_VIDEO_RESOLUTION=480p
 ```
 
-Only add extra Magic Hour keys if you have valid keys you are authorized to use. Never commit your real `.env` file or paste API keys into source code.
+You can configure other supported text providers and model IDs using the variables in `.env.example`. Never commit your real `.env` file or expose API keys in frontend code.
 
-### 4. Start the application
+### 4. Start GoStudio
 
 ```bash
 npm start
 ```
 
-For development with automatic restart:
+For development:
 
 ```bash
 npm run dev
@@ -245,94 +231,61 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-The Express server serves the frontend and API from the same process, so you do not need to start a separate frontend server.
+## Deploy on Render
 
-## ☁️ Deployment on Render
+The backend serves both the frontend and API, so deploy it as one web service.
 
-This project is deployed on **Render**. The Express backend serves the frontend, so deploy it as one Node web service.
-
-| Render setting | Value |
+| Setting | Value |
 | --- | --- |
 | Repository | `rnaveenpatil/gostudio-imagination` |
-| Root Directory | `backend` |
-| Build Command | `npm install` |
-| Start Command | `npm start` |
+| Root directory | `backend` |
+| Build command | `npm install` |
+| Start command | `npm start` |
 
-Add the required API keys under the Render service's **Environment** settings. Do not upload your local `.env` file to GitHub.
+Add your text-provider and Magic Hour keys in the Render service's **Environment** settings.
 
-After deployment, Render provides the public URL:
+**Live app:** [https://gostudio-imagination.onrender.com/](https://gostudio-imagination.onrender.com/)
 
-**[https://gostudio-imagination.onrender.com/](https://gostudio-imagination.onrender.com/)**
+## Main API routes
 
-If the service is on Render's free instance type, it may sleep when idle and take time to respond to the first request after waking.
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `GET` | `/api` | App and service information |
+| `GET` | `/api/models` | Configured providers and models |
+| `POST` | `/api/chat` | Chat, request routing, and prompt workflow |
+| `POST` | `/api/image/generate` | Start image generation |
+| `GET` | `/api/image/:id` | Check image job status |
+| `GET` | `/api/image/:id/content` | Get generated image |
+| `GET` | `/api/video/estimate` | Estimate video credits |
+| `POST` | `/api/video/generate` | Start video generation |
+| `GET` | `/api/video/:id` | Check video job status |
+| `GET` | `/api/video/:id/content` | Get generated video |
 
-## 📁 Project structure
+## Project structure
 
 ```text
 .
-├── assets/
-│   ├── Screenshot From 2026-12-31 20-59-47.png
-│   ├── gostudio-image-cmyayq8qp01pgik01j7h1kqrs.png
-│   └── gostudio-image-cmybpysm201gxm801scs7vpdv.png
+├── assets/                 # App screenshot and generated examples
 ├── frontend/
-│   └── index.html          # UI, styling, and browser-side logic
+│   └── index.html          # User interface
 └── backend/
     ├── server.js           # Express server and API routes
-    ├── orchestrator.js     # Intent routing, guardrails, prompt enhancement
+    ├── orchestrator.js     # Request routing, prompts, and guardrails
     ├── magichour.js        # Magic Hour API client and key fallback
     ├── image.js            # Image generation and editing
     ├── video.js            # Video generation and editing
     ├── .env.example        # Environment variable template
-    └── package.json        # Dependencies and scripts
+    └── package.json        # Backend dependencies
 ```
 
-## 🔌 Main API routes
+## Current limitations
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `GET` | `/api` | Service and orchestrator information |
-| `GET` | `/api/models` | Configured providers and model IDs |
-| `POST` | `/api/chat` | Main prompt, routing, and attachment workflow |
-| `POST` | `/api/image/generate` | Start image generation |
-| `GET` | `/api/image/:id` | Check image job status |
-| `GET` | `/api/image/:id/content` | Retrieve generated image content |
-| `GET` | `/api/video/estimate` | Estimate video credit usage |
-| `POST` | `/api/video/generate` | Start video generation |
-| `GET` | `/api/video/:id` | Check video job status |
-| `GET` | `/api/video/:id/content` | Retrieve generated video content |
-
-## ⚙️ Environment variables
-
-| Variable | Description |
-| --- | --- |
-| `PORT` | Port used by the Express server |
-| `AI_PROVIDER` | Text provider: `freeai`, `inferway`, `openai`, or `openrouter` |
-| `FREE_AI_API_KEY` | Free.ai API key |
-| `FREE_AI_BASE_URL` | Free.ai OpenAI-compatible API base URL |
-| `FREE_AI_MODEL` | Free.ai model ID; defaults to `auto` |
-| `INFERWAY_API_KEY` / `INFERWAY_MODEL` | Optional Inferway provider configuration |
-| `OPENAI_API_KEY` / `OPENAI_BASE_URL` | Optional OpenAI-compatible provider configuration |
-| `OPENROUTER_API_KEY` | Optional OpenRouter key |
-| `MODEL_DEFAULT` / `MODEL_FAST` / `MODEL_SMART` | Override model IDs used for different text tasks |
-| `SYSTEM_PROMPT` | Optional additional style instruction |
-| `MAGICHOUR_API_KEY` through `MAGICHOUR_API_KEY_4` | Up to four Magic Hour API keys for fallback |
-| `MAGICHOUR_BASE_URL` | Magic Hour API base URL |
-| `MAGICHOUR_IMAGE_MODEL` | Image generation model ID |
-| `MAGICHOUR_EDIT_MODEL` | Image editing model ID |
-| `MAGICHOUR_VIDEO_MODEL` | Video generation model ID |
-| `MAGICHOUR_VIDEO_EDIT_MODEL` | Video editing model ID |
-| `MAGICHOUR_VIDEO_RESOLUTION` | Default video resolution |
-
-## ⚠️ Current limitations
-
-- Media jobs are asynchronous and may take time; the browser polls for their status.
-- Actual generation/editing costs are charged by Magic Hour and vary by model and settings. Free.ai's text allowance does not cover these media costs.
-- Uploaded files are limited to 100 MB.
-- Supported image formats include PNG, JPG/JPEG, HEIC/HEIF, WebP, AVIF, TIFF, BMP, and JP2.
-- Supported video formats include MP4, M4V, MOV, and WebM.
-- Job-to-key mappings are stored in memory and are lost when the server restarts.
-- Video polling does not yet have the same cross-key read fallback as image polling.
-- The repository does not currently include an automated test suite. Test with real provider credentials before relying on it for production workloads.
+- Generation and editing take time; the app checks job status while the provider processes the request.
+- Provider credits, limits, and model availability can change.
+- Multiple Magic Hour keys do not multiply the credits of one account.
+- Job-to-key mappings are stored in server memory and are cleared when the server restarts.
+- Video status polling does not yet have the same cross-key fallback as image status polling.
+- The repository does not currently include an automated test suite. Test with real provider credentials before using it for important production work.
 
 ---
 
