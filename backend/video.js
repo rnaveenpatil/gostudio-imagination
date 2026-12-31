@@ -2,8 +2,8 @@ import 'dotenv/config';
 import { isFalConfigured, uploadFalBuffer, submitFalJob, readFalJob } from './fal.js';
 
 const DEFAULT_MODEL = process.env.FAL_VIDEO_MODEL || 'minimax/h3/text-to-video';
-const DEFAULT_EDIT_MODEL = process.env.FAL_VIDEO_EDIT_MODEL || 'minimax/h3/reference-to-video';
-const DEFAULT_RESOLUTION = process.env.FAL_VIDEO_RESOLUTION || '2K';
+const DEFAULT_EDIT_MODEL = process.env.FAL_VIDEO_EDIT_MODEL || 'kling/v4/video-to-video/edit';
+const DEFAULT_RESOLUTION = process.env.FAL_VIDEO_RESOLUTION || '1080p';
 const VIDEO_EXTENSIONS = ['mp4', 'm4v', 'mov', 'webm'];
 const MIME_TO_EXT = {
   'video/mp4': 'mp4', 'video/x-m4v': 'm4v',
@@ -99,19 +99,20 @@ export async function editVideoFromBuffer({
   if (!buffer?.length) throw Object.assign(new Error('A video file is required for editing'), { status: 400 });
   if (!prompt) throw Object.assign(new Error('An edit instruction is required'), { status: 400 });
   const extension = resolveVideoExtension(filename, mimetype);
-  const length = normalizeSeconds(duration, { min: 2, max: 15, fallback: 5, integer: false });
-  if (Number(duration) > 15) {
-    throw Object.assign(new Error('fal MiniMax H3 reference editing supports source clips up to 15 seconds. Trim the video to 15 seconds or less and try again.'), {
+  const length = normalizeSeconds(duration, { min: 3, max: 30, fallback: 5, integer: true });
+  if (Number(duration) > 30) {
+    throw Object.assign(new Error('Video editing supports source clips up to 30 seconds. Trim the video and try again.'), {
       status: 400, code: 'video_edit_duration_limit'
     });
   }
   const videoUrl = await uploadFalBuffer(buffer, filename || `upload.${extension}`, EXT_TO_MIME[extension] || mimetype);
   const selectedModel = model?.includes('/') ? model : DEFAULT_EDIT_MODEL;
   const submitted = await submitFalJob(selectedModel, {
-    prompt: `Video 1 is the source footage. Edit Video 1 according to these instructions: ${prompt}. Preserve the original subject, scene, and all elements not explicitly requested to change.`,
-    reference_video_urls: [videoUrl],
+    prompt: `Edit @Video1 according to these instructions: ${prompt}. Preserve the original subject, scene, and all elements not explicitly requested to change.`,
+    video_url: videoUrl,
     duration: length,
-    resolution: DEFAULT_RESOLUTION
+    resolution: DEFAULT_RESOLUTION,
+    keep_audio: true
   });
   rememberEndpoint(submitted.id, selectedModel);
   return {
