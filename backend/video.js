@@ -108,7 +108,7 @@ export async function editVideoFromBuffer({
   const videoUrl = await uploadFalBuffer(buffer, filename || `upload.${extension}`, EXT_TO_MIME[extension] || mimetype);
   const selectedModel = model?.includes('/') ? model : DEFAULT_EDIT_MODEL;
   const submitted = await submitFalJob(selectedModel, {
-    prompt: `Edit Video 1 according to these instructions: ${prompt}. Preserve the original subject, scene, and all elements not explicitly requested to change.`,
+    prompt: `Video 1 is the source footage. Edit Video 1 according to these instructions: ${prompt}. Preserve the original subject, scene, and all elements not explicitly requested to change.`,
     reference_video_urls: [videoUrl],
     duration: length,
     resolution: DEFAULT_RESOLUTION
@@ -156,7 +156,8 @@ export async function waitForVideoJob(id, { timeoutMs = 600000, intervalMs = 300
 export async function estimateVideo({ model, seconds = 5, resolution } = {}) {
   const length = normalizeSeconds(seconds);
   const endpoint = model?.includes('/') ? model : DEFAULT_MODEL;
-  const estimatedCostUsd = length * 0.13;
+  const ratePerSecond = DEFAULT_RESOLUTION.toUpperCase() === '4K' ? 0.16 : DEFAULT_RESOLUTION.toUpperCase() === '768P' ? 0.06 : DEFAULT_RESOLUTION.toUpperCase() === '480P' ? 0.05 : 0.13;
+  const estimatedCostUsd = length * ratePerSecond;
   return {
     provider: 'fal',
     tool: 'text-to-video',
@@ -165,7 +166,7 @@ export async function estimateVideo({ model, seconds = 5, resolution } = {}) {
     seconds: length,
     estimated_credits: null,
     estimated_cost_usd: Number(estimatedCostUsd.toFixed(2)),
-    note: 'Estimate uses the published MiniMax H3 2K rate of $0.13/second. Actual cost depends on the selected fal endpoint and current pricing.'
+    note: 'Estimate uses the published MiniMax H3 rate of ${ratePerSecond}/second. Actual cost depends on the selected fal endpoint and current pricing.'
   };
 }
 
