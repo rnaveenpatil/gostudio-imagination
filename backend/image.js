@@ -5,7 +5,8 @@ import {
   withMagicHourKeyRotation,
   uploadMagicHourAsset,
   rememberJobKey,
-  getJobKey
+  getJobKey,
+  magicHourReadWithKeyFallback
 } from './magichour.js';
 
 const IMAGE_EXTENSIONS = [
@@ -173,11 +174,10 @@ export async function editImageFromBuffer({
 }
 
 export async function getImageJob(id) {
-  const apiKey = getJobKey(id);
-  const data = await magicHourRequest(
+  const data = await magicHourReadWithKeyFallback(
     `/v1/image-projects/${encodeURIComponent(id)}`,
     { method: 'GET' },
-    apiKey
+    getJobKey(id)
   );
 
   return {
