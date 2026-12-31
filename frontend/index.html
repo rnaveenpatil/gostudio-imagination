@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GoStudio Imagination</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --panel: #0b0b0b;
+      --panel-2: #131313;
+      --card: #101010;
+      --border: #272727;
+      --border-strong: #3d3d3d;
+      --text: #f5f5f5;
+      --muted: #8d8d8d;
+      --muted-2: #666666;
+      --white: #ffffff;
+      --black: #000000;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(700px 500px at 50% -10%, rgba(255, 255, 255, 0.07), transparent 65%),
+        var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .hidden { display: none !important; }
+
+    .app {
+      width: 100%;
+      max-width: 980px;
+      height: min(860px, calc(100vh - 40px));
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+      flex-shrink: 0;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: var(--white);
+      color: var(--black);
+      flex-shrink: 0;
+    }
+
+    .avatar svg { width: 18px; height: 18px; }
+
+    .title { font-size: 13.5px; font-weight: 700; letter-spacing: 0.02em; }
+
+    .subtitle {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .spacer { flex: 1; }
+
+    .clear-btn {
+      background: transparent;
+      border: 1px solid var(--border-strong);
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .clear-btn:hover {
+      color: var(--black);
+      background: var(--white);
+      border-color: var(--white);
+    }
+
+    .main {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .hero {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 36px 24px 28px;
+      gap: 16px;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-badge {
+      font-size: 10.5px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border: 1px solid var(--border-strong);
+      padding: 7px 14px;
+      border-radius: 999px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(44px, 8.4vw, 88px);
+      line-height: 0.95;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      color: var(--white);
+    }
+
+    .hero-title span {
+      display: block;
+      color: transparent;
+      -webkit-text-stroke: 1.2px rgba(255, 255, 255, 0.5);
+      letter-spacing: -0.035em;
+    }
+
+    .hero-sub {
+      margin: 4px 0 0;
+      max-width: 460px;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+
+    .suggestions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 10px 0 0;
+      max-width: 640px;
+    }
+
+    .chip {
+      background: transparent;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: 0.2s;
+      font-family: inherit;
+    }
+
+    .chip:hover {
+      background: var(--white);
+      color: var(--black);
+      border-color: var(--white);
+    }
+
+    .chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+    }
+
+    .chat::-webkit-scrollbar { width: 6px; }
+    .chat::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      max-width: 84%;
+      animation: rise 0.25s ease both;
+    }
+
+    .row.user {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .content {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .row.user .content { align-items: flex-end; }
+
+    .bubble {
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 14.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .row.bot .bubble {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-top-left-radius: 6px;
+    }
+
+    .row.user .bubble {
+      background: var(--white);
+      color: var(--black);
+      border-top-right-radius: 6px;
+    }
+
+    .mini-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .row.bot .mini-avatar {
+      background: var(--white);
+      color: var(--black);
+    }
+
+    .row.user .mini-avatar {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .typing {
+      display: flex;
+      gap: 5px;
+      padding: 14px 16px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      border-top-left-radius: 6px;
+    }
+
+    .typing span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      animation: bounce 1.2s infinite;
+    }
+
+    .typing span:nth-child(2) { animation-delay: 0.15s; }
+    .typing span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+      30% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    .gen-card {
+      width: min(430px, 100%);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .gen-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 10.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .gen-kind {
+      color: var(--white);
+      font-weight: 700;
+    }
+
+    .prompt-details summary {
+      list-style: none;
+      cursor: pointer;
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+      transition: 0.2s;
+    }
+
+    .prompt-details summary::-webkit-details-marker { display: none; }
+
+    .prompt-details summary::before {
+      content: '+';
+      width: 14px;
+      height: 14px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      font-size: 10px;
+      line-height: 1;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .prompt-details[open] summary::before { content: '−'; }
+
+    .prompt-details summary:hover { color: var(--white); }
+
+    .gen-prompt {
+      margin-top: 8px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #b8b8b8;
+    }
+
+    .gen-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .download-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--white);
+      color: var(--black);
+      border: 1px solid var(--white);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: 0.2s;
+    }
+
+    .download-btn:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    .progress-track {
+      height: 6px;
+      background: #1e1e1e;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--white);
+      transition: width 0.5s ease;
+    }
+
+    .progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .progress-meta .pct {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gen-preview {
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--black);
+    }
+
+    .gen-preview.placeholder {
+      aspect-ratio: 1 / 1;
+      border: 1px dashed var(--border-strong);
+      display: grid;
+      place-items: center;
+      color: var(--muted-2);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .gen-preview img,
+    .gen-preview video {
+      width: 100%;
+      display: block;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      background: var(--black);
+    }
+
+    .composer {
+      border-top: 1px solid var(--border);
+      background: var(--panel-2);
+      flex-shrink: 0;
+    }
+
+    .attach-bar {
+      padding: 12px 18px 0;
+    }
+
+    .attach-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 8px 10px;
+      max-width: 100%;
+    }
+
+    .attach-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--black);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .attach-thumb img,
+    .attach-thumb video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .attach-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .attach-name {
+      font-size: 12.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .attach-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .attach-remove {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      transition: 0.2s;
+      flex-shrink: 0;
+      font-family: inherit;
+    }
+
+    .attach-remove:hover {
+      color: var(--black);
+      background: var(--white);
+      border-color: var(--white);
+    }
+
+    .msg-attach-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 6px 10px 6px 6px;
+      max-width: 260px;
+    }
+
+    .msg-attach-chip .attach-thumb {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+    }
+
+    .msg-attach-name {
+      font-size: 12px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    form {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 18px 18px;
+      background: var(--panel-2);
+      flex-shrink: 0;
+    }
+
+    .plus {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      color: var(--text);
+      transition: 0.2s;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .plus:hover {
+      background: var(--white);
+      color: var(--black);
+      border-color: var(--white);
+    }
+
+    .plus svg { width: 18px; height: 18px; }
+
+    .input-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: var(--black);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 0 6px 0 16px;
+      transition: 0.2s;
+    }
+
+    .input-wrap:focus-within {
+      border-color: var(--white);
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
+    }
+
+    .input-wrap input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 14.5px;
+      padding: 14px 0;
+      font-family: inherit;
+    }
+
+    .input-wrap input::placeholder { color: var(--muted-2); }
+
+    .send {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      background: var(--white);
+      color: var(--black);
+      transition: 0.2s;
+      flex-shrink: 0;
+    }
+
+    .send:hover:not(:disabled) { transform: translateY(-1px); opacity: 0.9; }
+    .send:active:not(:disabled) { transform: translateY(0) scale(0.97); }
+    .send:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .send svg { width: 18px; height: 18px; }
+
+    @media (max-width: 600px) {
+      body { padding: 0; }
+      .app {
+        height: 100vh;
+        max-width: 100%;
+        border-radius: 0;
+        border: none;
+      }
+      .row { max-width: 90%; }
+      .chat { padding: 16px; }
+      .hero { padding: 24px 16px; }
+      .hero-title { font-size: clamp(38px, 13vw, 60px); }
+      .attach-bar { padding: 10px 14px 0; }
+      form { padding: 12px 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header id="topbar" class="hidden">
+      <div class="avatar" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="3"/>
+          <circle cx="8.5" cy="9.5" r="1.5"/>
+          <path d="m21 15-5-5L5 20"/>
+        </svg>
+      </div>
+      <div>
+        <div class="title">GoStudio Imagination</div>
+        <div class="subtitle">Image &amp; video generator</div>
+      </div>
+      <div class="spacer"></div>
+      <button class="clear-btn" id="clearBtn" type="button">New chat</button>
+    </header>
+
+    <div class="main">
+      <section class="hero" id="hero">
+        <div class="hero-badge">AI Image + Video Studio</div>
+        <h1 class="hero-title">GoStudio<span>Imagination</span></h1>
+        <p class="hero-sub">Describe what you want to see. I choose the right model, improve your prompt, and create the image or video for you.</p>
+        <div class="suggestions" id="suggestions">
+          <button class="chip" type="button">Generate an image of a rainy city at night</button>
+          <button class="chip" type="button">Create a video of ocean waves at sunset</button>
+          <button class="chip" type="button">What can you do?</button>
+        </div>
+      </section>
+
+      <div class="chat hidden" id="chat" aria-live="polite"></div>
+    </div>
+
+    <div class="composer">
+      <div class="attach-bar hidden" id="attachBar">
+        <div class="attach-chip">
+          <div class="attach-thumb" id="attachThumb"></div>
+          <div class="attach-info">
+            <div class="attach-name" id="attachName"></div>
+            <div class="attach-meta" id="attachMeta"></div>
+          </div>
+          <button class="attach-remove" id="attachRemove" type="button" aria-label="Remove attachment">×</button>
+        </div>
+      </div>
+      <form id="form" autocomplete="off">
+        <button class="plus" id="plusBtn" type="button" aria-label="Attach a photo or video" title="Attach photo or video">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </button>
+        <input id="fileInput" type="file" accept="image/*,video/*" hidden>
+        <div class="input-wrap">
+          <input id="input" type="text" placeholder="Describe what to create, or attach media to edit..." maxlength="2000" aria-label="Message">
+        </div>
+        <button class="send" id="send" type="submit" aria-label="Send message" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m22 2-7 20-4-9-9-4Z"/>
+            <path d="M22 2 11 13"/>
+          </svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const hero = document.getElementById('hero');
+    const topbar = document.getElementById('topbar');
+    const chat = document.getElementById('chat');
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+    const send = document.getElementById('send');
+    const clearBtn = document.getElementById('clearBtn');
+    const suggestions = document.getElementById('suggestions');
+    const plusBtn = document.getElementById('plusBtn');
+    const fileInput = document.getElementById('fileInput');
+    const attachBar = document.getElementById('attachBar');
+    const attachThumb = document.getElementById('attachThumb');
+    const attachName = document.getElementById('attachName');
+    const attachMeta = document.getElementById('attachMeta');
+    const attachRemove = document.getElementById('attachRemove');
+
+    const history = [];
+    const chatPreviewUrls = [];
+    let pendingFile = null;
+    let pendingPreviewUrl = null;
+    let busy = false;
+    let started = false;
+
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    function formatBytes(bytes) {
+      if (!bytes && bytes !== 0) return '';
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function updateSendState() {
+      send.disabled = busy || (!input.value.trim() && !pendingFile);
+    }
+
+    function takePendingAttachment() {
+      const current = pendingFile ? { file: pendingFile, previewUrl: pendingPreviewUrl } : null;
+      pendingFile = null;
+      pendingPreviewUrl = null;
+      fileInput.value = '';
+      attachBar.classList.add('hidden');
+      attachThumb.innerHTML = '';
+      attachName.textContent = '';
+      attachMeta.textContent = '';
+      return current;
+    }
+
+    function clearPendingAttachment() {
+      const current = takePendingAttachment();
+      if (current && current.previewUrl) URL.revokeObjectURL(current.previewUrl);
+      updateSendState();
+    }
+
+    function renderPendingAttachment() {
+      attachThumb.innerHTML = '';
+      if (!pendingFile) {
+        attachBar.classList.add('hidden');
+        updateSendState();
+        return;
+      }
+
+      const isVideo = pendingFile.type.startsWith('video/');
+      const media = document.createElement(isVideo ? 'video' : 'img');
+      if (isVideo) {
+        media.muted = true;
+        media.playsInline = true;
+        media.preload = 'metadata';
+      } else {
+        media.alt = '';
+      }
+      media.src = pendingPreviewUrl;
+      attachThumb.appendChild(media);
+
+      attachName.textContent = pendingFile.name || (isVideo ? 'Video' : 'Image');
+      attachMeta.textContent = `${isVideo ? 'Video' : 'Photo'} · ${formatBytes(pendingFile.size)}`;
+      attachBar.classList.remove('hidden');
+      updateSendState();
+    }
+
+    function setPendingFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+        alert('Please attach a photo or video file.');
+        fileInput.value = '';
+        return;
+      }
+      if (file.size > 100 * 1024 * 1024) {
+        alert('File is too large. Maximum size is 100 MB.');
+        fileInput.value = '';
+        return;
+      }
+      if (pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl);
+      pendingFile = file;
+      pendingPreviewUrl = URL.createObjectURL(file);
+      renderPendingAttachment();
+      input.focus();
+    }
+
+    function atBottom() {
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function startChatView() {
+      if (started) return;
+      started = true;
+      hero.classList.add('hidden');
+      topbar.classList.remove('hidden');
+      chat.classList.remove('hidden');
+    }
+
+    function resetToHero() {
+      started = false;
+      chat.innerHTML = '';
+      chat.classList.add('hidden');
+      topbar.classList.add('hidden');
+      hero.classList.remove('hidden');
+      history.length = 0;
+      clearPendingAttachment();
+      while (chatPreviewUrls.length) {
+        const url = chatPreviewUrls.pop();
+        try { URL.revokeObjectURL(url); } catch {}
+      }
+      input.value = '';
+      updateSendState();
+      input.focus();
+    }
+
+    function addMessage(role, text, attachment = null) {
+      const row = document.createElement('div');
+      row.className = `row ${role}`;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'mini-avatar';
+      avatar.textContent = role === 'user' ? 'You' : 'GS';
+
+      const content = document.createElement('div');
+      content.className = 'content';
+
+      if (attachment) {
+        const chip = document.createElement('div');
+        chip.className = 'msg-attach-chip';
+
+        const thumb = document.createElement('div');
+        thumb.className = 'attach-thumb';
+        if (attachment.previewUrl) {
+          const isVideo = attachment.kind === 'video';
+          const media = document.createElement(isVideo ? 'video' : 'img');
+          if (isVideo) {
+            media.muted = true;
+            media.playsInline = true;
+            media.preload = 'metadata';
+          } else {
+            media.alt = '';
+          }
+          media.src = attachment.previewUrl;
+          thumb.appendChild(media);
+        }
+
+        const name = document.createElement('div');
+        name.className = 'msg-attach-name';
+        name.textContent = attachment.name || (attachment.kind === 'video' ? 'Video' : 'Image');
+
+        chip.append(thumb, name);
+        content.appendChild(chip);
+      }
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = text;
+
+      content.appendChild(bubble);
+      row.append(avatar, content);
+      chat.appendChild(row);
+      atBottom();
+      return { row, content, bubble };
+    }
+
+    function showTyping() {
+      const row = document.createElement('div');
+      row.className = 'row bot';
+      row.id = 'typing';
+
+      const avatar = document.createElement('div');
+      avatar.className = 'mini-avatar';
+      avatar.textContent = 'GS';
+
+      const typing = document.createElement('div');
+      typing.className = 'typing';
+      typing.innerHTML = '<span></span><span></span><span></span>';
+
+      row.append(avatar, typing);
+      chat.appendChild(row);
+      atBottom();
+    }
+
+    function hideTyping() {
+      const el = document.getElementById('typing');
+      if (el) el.remove();
+    }
+
+    function createGenCard(kind, prompt, label = 'Generation') {
+      const el = document.createElement('div');
+      el.className = 'gen-card';
+
+      const head = document.createElement('div');
+      head.className = 'gen-card-head';
+      const kindEl = document.createElement('span');
+      kindEl.className = 'gen-kind';
+      kindEl.textContent = kind;
+      const labelEl = document.createElement('span');
+      labelEl.textContent = label;
+      head.append(kindEl, labelEl);
+
+      const promptDetails = document.createElement('details');
+      promptDetails.className = 'prompt-details';
+      const promptSummary = document.createElement('summary');
+      promptSummary.textContent = 'Generated prompt';
+      const promptEl = document.createElement('div');
+      promptEl.className = 'gen-prompt';
+      promptEl.textContent = prompt || '';
+      promptDetails.append(promptSummary, promptEl);
+
+      const track = document.createElement('div');
+      track.className = 'progress-track';
+      const fill = document.createElement('div');
+      fill.className = 'progress-fill';
+      track.appendChild(fill);
+
+      const meta = document.createElement('div');
+      meta.className = 'progress-meta';
+      const statusEl = document.createElement('span');
+      statusEl.textContent = 'Queued';
+      const pctEl = document.createElement('span');
+      pctEl.className = 'pct';
+      pctEl.textContent = '0%';
+      meta.append(statusEl, pctEl);
+
+      const preview = document.createElement('div');
+      preview.className = 'gen-preview placeholder';
+      preview.textContent = `Preparing ${kind.toLowerCase()}...`;
+
+      const actions = document.createElement('div');
+      actions.className = 'gen-actions hidden';
+      const downloadLink = document.createElement('a');
+      downloadLink.className = 'download-btn';
+      downloadLink.textContent = 'Download';
+      downloadLink.href = '#';
+      downloadLink.target = '_blank';
+      downloadLink.rel = 'noopener';
+      downloadLink.download = '';
+      actions.appendChild(downloadLink);
+
+      el.append(head, promptDetails, track, meta, preview, actions);
+
+      let current = 0;
+      let finished = false;
+      let timer = null;
+
+      function paint() {
+        fill.style.width = `${current}%`;
+        pctEl.textContent = `${Math.round(current)}%`;
+      }
+
+      function autoAdvance(cap) {
+        if (timer) return;
+        timer = setInterval(() => {
+          if (finished) return;
+          if (current < cap) {
+            current = Math.min(cap, current + Math.max(0.4, (cap - current) * 0.035));
+            paint();
+          }
+        }, 800);
+      }
+
+      function stopTimer() {
+        if (timer) {
+          clearInterval(timer);
+          timer = null;
+        }
+      }
+
+      return {
+        el,
+        preview,
+        set(pct, text) {
+          if (finished) return;
+          current = Math.max(current, Math.min(96, pct));
+          if (text) statusEl.textContent = text;
+          paint();
+          autoAdvance(90);
+        },
+        complete(src, isVideo, downloadHref) {
+          finished = true;
+          stopTimer();
+          current = 100;
+          paint();
+          statusEl.textContent = 'Complete';
+          preview.classList.remove('placeholder');
+          preview.textContent = '';
+          if (isVideo) {
+            const video = document.createElement('video');
+            video.src = src;
+            video.controls = true;
+            video.playsInline = true;
+            video.loop = true;
+            preview.appendChild(video);
+          } else {
+            const img = document.createElement('img');
+            img.src = src;
+            img.alt = 'Generated image';
+            img.loading = 'lazy';
+            preview.appendChild(img);
+          }
+          downloadLink.href = downloadHref || src;
+          downloadLink.download = isVideo ? 'gostudio-video.mp4' : 'gostudio-image.png';
+          actions.classList.remove('hidden');
+          atBottom();
+        },
+        fail(message) {
+          finished = true;
+          stopTimer();
+          statusEl.textContent = 'Failed';
+          preview.classList.add('placeholder');
+          preview.textContent = message;
+          actions.classList.add('hidden');
+        },
+        isFinished: () => finished
+      };
+    }
+
+    async function watchImage(image, card) {
+      card.set(10, 'Queued');
+
+      for (let attempt = 0; attempt < 120; attempt++) {
+        await sleep(2000);
+        if (!document.body.contains(card.el) || card.isFinished()) return;
+
+        let job;
+        try {
+          const res = await fetch(`/api/image/${encodeURIComponent(image.id)}`);
+          job = await res.json();
+          if (!res.ok) throw new Error(job.error || 'Status check failed');
+        } catch (err) {
+          card.fail(err.message);
+          return;
+        }
+
+        if (job.status === 'complete') {
+          const item = job.images && job.images[0];
+          if (item && item.url) {
+            card.complete(item.url, false, `/api/image/${encodeURIComponent(image.id)}/content`);
+          } else card.fail('No image URL returned.');
+          return;
+        }
+        if (job.status === 'error' || job.status === 'canceled') {
+          card.fail(job.error?.message || `Image generation ${job.status}.`);
+          return;
+        }
+        if (job.status === 'rendering') card.set(45, 'Rendering');
+        else card.set(18, 'Queued');
+      }
+
+      card.fail('Image generation timed out.');
+    }
+
+    async function watchVideo(video, card) {
+      card.set(8, 'Queued');
+
+      if (video.status === 'completed' && video.downloadUrl) {
+        card.complete(
+          video.downloadUrl,
+          true,
+          `/api/video/${encodeURIComponent(video.id)}/content?download=1`
+        );
+        return;
+      }
+      if (video.status === 'failed' || video.status === 'canceled') {
+        card.fail(`Video generation ${video.status}.`);
+        return;
+      }
+
+      for (let attempt = 0; attempt < 180; attempt++) {
+        await sleep(4000);
+        if (!document.body.contains(card.el) || card.isFinished()) return;
+
+        let job;
+        try {
+          const res = await fetch(`/api/video/${encodeURIComponent(video.id)}`);
+          job = await res.json();
+          if (!res.ok) throw new Error(job.error || 'Status check failed');
+        } catch (err) {
+          card.fail(err.message);
+          return;
+        }
+
+        if (job.status === 'completed') {
+          const src = job.downloadUrl || `/api/video/${encodeURIComponent(video.id)}/content`;
+          card.complete(
+            src,
+            true,
+            `/api/video/${encodeURIComponent(video.id)}/content?download=1`
+          );
+          return;
+        }
+        if (job.status === 'failed' || job.status === 'canceled') {
+          card.fail(`Video generation ${job.status}.`);
+          return;
+        }
+        if (typeof job.progress === 'number') {
+          card.set(job.progress, job.status === 'in_progress' ? 'Generating' : 'Queued');
+        } else if (job.status === 'in_progress') {
+          card.set(35, 'Generating');
+        } else {
+          card.set(15, 'Queued');
+        }
+      }
+
+      card.fail('Video generation timed out.');
+    }
+
+    function renderResponse(data) {
+      if (data.type === 'image' && data.image && data.image.id) {
+        const reply = data.reply || (data.edit ? "I'm editing your image." : "I'm generating an image for you.");
+        const { content } = addMessage('bot', reply);
+        const kind = data.edit ? 'Image edit' : 'Image';
+        const label = data.edit ? 'Editing' : 'Generation';
+        const card = createGenCard(kind, data.prompt || data.originalPrompt || '', label);
+        content.appendChild(card.el);
+        atBottom();
+        if (Array.isArray(data.images) && data.images.length) {
+          card.complete(
+            data.images[0].url,
+            false,
+            `/api/image/${encodeURIComponent(data.image.id)}/content`
+          );
+        } else {
+          watchImage(data.image, card);
+        }
+        return reply;
+      }
+
+      if (data.type === 'video' && data.video && data.video.id) {
+        const reply = data.reply || (data.edit ? "I'm editing your video." : "I'm generating a video for you.");
+        const { content } = addMessage('bot', reply);
+        const kind = data.edit ? 'Video edit' : 'Video';
+        const label = data.edit ? 'Editing' : 'Generation';
+        const card = createGenCard(kind, data.prompt || data.originalPrompt || '', label);
+        content.appendChild(card.el);
+        atBottom();
+        watchVideo(data.video, card);
+        return reply;
+      }
+
+      const reply = data.reply || 'Sorry, something went wrong.';
+      addMessage('bot', reply);
+      return reply;
+    }
+
+    function readVideoDuration(url) {
+      return new Promise((resolve) => {
+        let settled = false;
+        let timer = null;
+        const video = document.createElement('video');
+        const finish = (value) => {
+          if (settled) return;
+          settled = true;
+          if (timer) clearTimeout(timer);
+          video.removeAttribute('src');
+          resolve(value);
+        };
+        timer = setTimeout(() => finish(null), 3000);
+        video.preload = 'metadata';
+        video.onloadedmetadata = () => {
+          const duration = video.duration;
+          finish(Number.isFinite(duration) && duration > 0 ? duration : null);
+        };
+        video.onerror = () => finish(null);
+        video.src = url;
+      });
+    }
+
+    async function requestChat(message, priorHistory, file, mediaDuration = null) {
+      try {
+        let res;
+        if (file) {
+          const formData = new FormData();
+          formData.append('message', message);
+          formData.append('history', JSON.stringify(priorHistory));
+          formData.append('file', file, file.name || 'upload');
+          if (Number.isFinite(mediaDuration) && mediaDuration > 0) {
+            formData.append('duration', String(mediaDuration));
+          }
+          res = await fetch('/api/chat', { method: 'POST', body: formData });
+        } else {
+          res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message, history: priorHistory })
+          });
+        }
+
+        let data;
+        try {
+          data = await res.json();
+        } catch {
+          data = {};
+        }
+        if (!res.ok) {
+          return {
+            type: 'error',
+            reply: data.error || `Request failed (${res.status})`
+          };
+        }
+        return data;
+      } catch (err) {
+        return {
+          type: 'error',
+          reply: `I cannot reach the backend right now. Make sure the server is running. (${err.message})`
+        };
+      }
+    }
+
+    async function sendMessage(text, fileArg = null) {
+      if (busy) return;
+
+      const taken = fileArg ? (fileArg === pendingFile ? takePendingAttachment() : { file: fileArg, previewUrl: null }) : null;
+      const file = taken ? taken.file : null;
+      const previewUrl = taken ? (taken.previewUrl || URL.createObjectURL(file)) : null;
+      const raw = String(text || '').trim();
+      const isVideo = Boolean(file && file.type.startsWith('video/'));
+      const message = raw || (file ? (isVideo ? 'Edit this video' : 'Edit this image') : '');
+      if (!message) return;
+
+      if (previewUrl) chatPreviewUrls.push(previewUrl);
+
+      const attachment = file
+        ? {
+            kind: isVideo ? 'video' : 'image',
+            name: file.name || (isVideo ? 'Video' : 'Image'),
+            previewUrl
+          }
+        : null;
+
+      startChatView();
+      busy = true;
+      updateSendState();
+
+      const priorHistory = history.slice();
+      addMessage('user', message, attachment);
+      history.push({ role: 'user', content: message });
+      showTyping();
+
+      const mediaDuration = isVideo && previewUrl ? await readVideoDuration(previewUrl) : null;
+      const data = await requestChat(message, priorHistory, file, mediaDuration);
+      hideTyping();
+      const reply = renderResponse(data);
+      history.push({ role: 'assistant', content: reply });
+
+      busy = false;
+      updateSendState();
+      input.focus();
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (busy) return;
+      const text = input.value;
+      const file = pendingFile;
+      if (!text.trim() && !file) return;
+      input.value = '';
+      sendMessage(text, file);
+    });
+
+    input.addEventListener('input', () => {
+      updateSendState();
+    });
+
+    plusBtn.addEventListener('click', () => {
+      if (!busy) fileInput.click();
+    });
+
+    fileInput.addEventListener('change', () => {
+      setPendingFile(fileInput.files && fileInput.files[0]);
+    });
+
+    attachRemove.addEventListener('click', () => {
+      clearPendingAttachment();
+      input.focus();
+    });
+
+    suggestions.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      sendMessage(chip.textContent, pendingFile);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      resetToHero();
+    });
+
+    updateSendState();
+    input.focus();
+  </script>
+</body>
+</html>
