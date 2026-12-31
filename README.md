@@ -40,39 +40,34 @@ You can:
 
 ## Why this AI architecture?
 
-GoStudio uses different tools for different jobs. One tool does not need to do everything.
+GoStudio separates **understanding the request** from **creating the media**:
 
-| Tool | What it does |
-| --- | --- |
-| **Vercel AI SDK** | Connects the app to text LLM providers and helps run text-model requests. |
-| **Free.ai / Inferway / OpenAI / OpenRouter** | Understands user requests, chooses the task, improves prompts, and generates chat replies. |
-| **Magic Hour API** | Generates and edits the actual images and videos. |
-| **Express.js** | Connects the frontend to the AI services through backend API routes. |
+- 🧠 **Vercel AI SDK + text LLM:** understands what the user wants, routes the task, and improves the prompt.
+- 🎨 **Magic Hour API:** generates or edits the actual image or video.
+- ⚙️ **Express + orchestrator:** connects the steps and manages the workflow.
 
-### Why do we use the Vercel AI SDK?
+This separation lets GoStudio use text models for language tasks and dedicated media models for image/video work.
 
-The Vercel AI SDK gives the backend one common way to call different text-model providers. This makes it easier to switch between supported LLM providers without rewriting the app's prompt and orchestration logic.
+### 💸 Why this approach keeps costs low
 
-For example, the same prompt-enhancement function can use Free.ai, OpenAI, or OpenRouter by changing the provider configuration.
+The project is designed to use **available free-tier and promotional credits first**, rather than depend on a paid media API such as fal.ai.
 
-### Why not replace it with the fal SDK?
+- **Text AI:** Free.ai is the default provider. The app also supports Inferway, OpenAI, and OpenRouter; one provider is selected for a run.
+- **Media AI:** Magic Hour handles image and video generation/editing.
+- **Credit-aware key rotation:** the backend can use multiple configured Magic Hour API keys. If a request is rejected because of authentication, available-credit, permission, or rate-limit conditions, it can try the next configured key.
+- **Why this helps:** when the configured keys have separate available free or promotional balances, GoStudio can use those balances in sequence instead of immediately depending on a paid fal.ai integration.
 
-They solve different problems:
+The goal is to keep usage at **no additional API cost while free credits are available**. This is not unlimited free generation: free credits, promotions, and provider limits depend on each service and can run out or change. Multiple keys connected to the same account share that account's credit balance.
 
-- **Vercel AI SDK** is used here for text-model requests and the app's LLM workflow.
-- **fal SDK** is mainly used to call models hosted on fal.ai, including image and video models. It does not directly replace the existing Magic Hour API or the current text-provider setup.
-- **Magic Hour and fal.ai are separate services.** Their API keys, endpoints, model IDs, and request formats are different. A Magic Hour API key cannot be used with fal SDK.
+### Why Vercel AI SDK and Magic Hour instead of fal SDK?
 
-**The main reason is cost and free-credit availability.** fal.ai does not provide a guaranteed, permanent free API allowance. Its model APIs use prepaid credits, and each successful image or video generation consumes credits based on the model and output. fal may offer promotional credits to some accounts, but you cannot depend on those for ongoing free use.
+They have different roles in this project:
 
-GoStudio already uses Magic Hour and its available account credits. Switching media generation to fal would mean:
-- Creating a separate fal account and API key.
-- Paying for fal credits when any promotional balance is unavailable or runs out.
-- Reworking the media API integration because Magic Hour and fal use different endpoints and request formats.
+- **Vercel AI SDK** provides a consistent interface for the text LLM workflow and supported text providers.
+- **Magic Hour API** is the media service currently integrated for image/video generation and editing.
+- **fal.ai** provides its own hosted media models and credit-based API. It is a separate service, not a drop-in replacement for either the current text-provider integration or Magic Hour.
 
-So we keep the current setup to avoid adding another paid service and to continue using the existing Magic Hour connection. This is a practical cost decision, not a claim that fal models are technically worse.
-
-**In short:** Vercel AI SDK connects the text LLM providers. Magic Hour creates and edits media. We keep Magic Hour because it is already integrated and fits the project's current credit budget.
+Using fal.ai would add another service and its own credit balance. GoStudio instead keeps the existing Magic Hour integration and uses its available free/promotional credits through the key-rotation mechanism. The decision is about keeping the project's API usage cost as close to zero as the available free credits allow—not about claiming that one provider's models are universally better.
 
 ## How the app works
 
@@ -112,41 +107,39 @@ flowchart TD
 
 *These are the default model IDs. You can change them in `backend/.env`. Guardrails use code checks and LLM instructions; checking job status and displaying results do not require another AI model.*
 
-## 🧩 Main mechanisms — simply explained
+## 🧩 How GoStudio's main mechanisms work
 
-### 1. Orchestrator
+### 🧠 1. Orchestration — deciding what should happen
 
-The orchestrator is the app's decision-maker. It reads the user's message and decides whether the request is for image generation, video generation, image editing, video editing, or a normal in-scope reply. It then sends the task to the correct backend function.
+The orchestrator is the workflow controller. It reads the latest message and recent conversation context, then classifies the request as image generation, video generation, editing, chat, or refusal.
 
-### 2. Prompt enhancement
+It uses the fast text model (`MODEL_FAST`) for this decision. If the LLM is unavailable or its response cannot be parsed, the backend has a lightweight keyword-based fallback; if media is attached, it can use the attachment type to choose the matching media path.
 
-Users may write short prompts such as "make this cinematic". That may not give an image or video model enough detail.
+### ✍️ 2. Prompt enhancement — turning an idea into a usable prompt
 
-The text LLM rewrites the request into a clearer prompt with useful details while keeping the user's original idea. The improved prompt is then sent to Magic Hour.
+A short request often leaves visual details unspecified. For image/video generation, GoStudio sends the request to the configured text model (`MODEL_DEFAULT`) with instructions to expand it into a clearer visual prompt.
 
-Prompt enhancement improves the instructions; it does not guarantee a perfect result.
+For editing, a separate edit-focused prompt instruction tells the model to preserve the uploaded media and change only what the user requested. If prompt enhancement fails, GoStudio continues with the original user prompt rather than stopping the task.
 
-### 3. Fallback system
+### 🛡️ 3. Guardrails — keeping the assistant in scope
 
-An API request can fail because a key is invalid, has no credits, lacks permission, or has reached a rate limit.
+GoStudio combines code-based prompt-injection pattern checks with system instructions for the text model. The assistant is restricted to image/video creation, editing, and brief related conversation. These checks are part of the orchestration layer; there is no separate guardrail AI model.
 
-GoStudio can try another configured Magic Hour API key for supported errors instead of stopping immediately.
+### 🔁 4. API key fallback — using available free credits
 
-Configure keys using:
-- `MAGICHOUR_API_KEY`
-- `MAGICHOUR_API_KEY_2`
-- `MAGICHOUR_API_KEY_3`
-- `MAGICHOUR_API_KEY_4`
+The media integration can hold multiple Magic Hour API keys. When a request receives a supported rejection (such as an authentication, credit, permission, or rate-limit response), GoStudio tries the next configured key.
 
-**Important:** Multiple keys from the same Magic Hour account do not create extra credits. Use only keys and accounts you are authorized to use. The app does not blindly retry every error: retrying after a timeout or server error could create a duplicate paid job.
+This is intended to make use of separate accounts' available free or promotional credits and reduce the need for paid API usage. It does not create extra credits: keys belonging to the same account use the same account balance. If every configured key is exhausted or rejected, the media request cannot proceed until credits or access become available again.
 
-### 4. Job status and result handling
+The backend avoids rotating keys after ambiguous timeouts or server failures, because the provider may already have accepted the generation job. Retrying such a request could start a second job and consume credits twice.
 
-Image and video generation can take time. Magic Hour returns a job identifier. GoStudio checks the job status and shows the result when it is ready.
+### ⏳ 5. Background job tracking — waiting for the result
 
-### 5. Safety checks
+Magic Hour returns a job ID when generation or editing starts. GoStudio periodically checks that job's status and retrieves the output when it is ready. Status checks are ordinary API requests; they do not call an LLM.
 
-The backend checks requests against its scope and prompt-injection rules before sending work to the media service. These checks help prevent unrelated or unsafe instructions from controlling the app.
+### 🖥️ 6. Result handling — showing the media
+
+When the provider marks the job complete, the backend returns the generated image or video information to the frontend, where GoStudio displays the result.
 
 ## 🎨 Models currently configured
 
@@ -225,21 +218,6 @@ Add your text-provider and Magic Hour keys in the Render service's **Environment
 
 **Live app:** [https://gostudio-imagination.onrender.com/](https://gostudio-imagination.onrender.com/)
 
-## Main API routes
-
-| Method | Route | Purpose |
-| --- | --- | --- |
-| `GET` | `/api` | App and service information |
-| `GET` | `/api/models` | Configured providers and models |
-| `POST` | `/api/chat` | Chat, request routing, and prompt workflow |
-| `POST` | `/api/image/generate` | Start image generation |
-| `GET` | `/api/image/:id` | Check image job status |
-| `GET` | `/api/image/:id/content` | Get generated image |
-| `GET` | `/api/video/estimate` | Estimate video credits |
-| `POST` | `/api/video/generate` | Start video generation |
-| `GET` | `/api/video/:id` | Check video job status |
-| `GET` | `/api/video/:id/content` | Get generated video |
-
 ## 🖼️ Example creations
 
 Here are two examples created with GoStudio.
@@ -270,7 +248,6 @@ Here are two examples created with GoStudio.
 
 - Generation and editing take time; the app checks job status while the provider processes the request.
 - Provider credits, limits, and model availability can change.
-- Multiple Magic Hour keys do not multiply the credits of one account.
 - Job-to-key mappings are stored in server memory and are cleared when the server restarts.
 - Video status polling does not yet have the same cross-key fallback as image status polling.
 - The repository does not currently include an automated test suite. Test with real provider credentials before using it for important production work.
