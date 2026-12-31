@@ -4,22 +4,28 @@
   <strong>Create and edit images and videos using simple text instructions.</strong>
 </p>
 
-<div align="center">
-  <a href="https://gostudio-imagination.onrender.com/">
-    <img src="https://img.shields.io/badge/🚀_OPEN_LIVE_APP-Try_GoStudio-16A34A?style=for-the-badge" alt="Open the live GoStudio app">
-  </a>
-  <a href="https://github.com/rnaveenpatil/gostudio-imagination">
-    <img src="https://img.shields.io/badge/⭐_VIEW_SOURCE-GitHub-24292F?style=for-the-badge&logo=github" alt="View source code">
-  </a>
-</div>
+<table>
+  <tr>
+    <td width="38%" align="center" valign="middle">
+      <h2>✨ Try GoStudio</h2>
+      <p>Create images and videos from your ideas.</p>
+      <a href="https://gostudio-imagination.onrender.com/">
+        <img src="https://img.shields.io/badge/🚀_LAUNCH_APP-OPEN_GOSTUDIO-FF6B35?style=for-the-badge&logo=rocket&logoColor=white" alt="Launch GoStudio">
+      </a>
+      <br><br>
+      <a href="https://github.com/rnaveenpatil/gostudio-imagination">
+        <img src="https://img.shields.io/badge/VIEW_SOURCE- GITHUB-24292F?style=for-the-badge&logo=github" alt="View source on GitHub">
+      </a>
+    </td>
+    <td width="62%" align="center">
+      <a href="https://gostudio-imagination.onrender.com/">
+        <img src="assets/Screenshot%20From%202026-12-31%2020-59-47.png" alt="GoStudio application preview" width="100%">
+      </a>
+    </td>
+  </tr>
+</table>
 
-<p align="center">
-  <img src="assets/Screenshot%20From%202026-12-31%2020-59-47.png" alt="GoStudio Imagination application preview" width="88%">
-</p>
-
-<p align="center">
-  <em>Live app hosted on Render</em>
-</p>
+<p align="center"><em>Live application hosted on Render</em></p>
 
 ---
 
@@ -59,9 +65,16 @@ They solve different problems:
 - **fal SDK** is mainly used to call models hosted on fal.ai, including image and video models. It does not directly replace the existing Magic Hour API or the current text-provider setup.
 - **Magic Hour and fal.ai are separate services.** Their API keys, endpoints, model IDs, and request formats are different. A Magic Hour API key cannot be used with fal SDK.
 
-There is also a cost reason. fal.ai generation uses fal credits and is not a guaranteed free replacement for the current Magic Hour setup. Moving to fal would require a separate fal account/key and paid credits after any promotional credits. We therefore keep the current Magic Hour integration instead of switching services and adding another usage cost.
+**The main reason is cost and free-credit availability.** fal.ai does not provide a guaranteed, permanent free API allowance. Its model APIs use prepaid credits, and each successful image or video generation consumes credits based on the model and output. fal may offer promotional credits to some accounts, but you cannot depend on those for ongoing free use.
 
-**In short:** Vercel AI SDK handles the text LLM connection. Magic Hour handles media generation and editing. We keep them because they fit the current app and provider setup.
+GoStudio already uses Magic Hour and its available account credits. Switching media generation to fal would mean:
+- Creating a separate fal account and API key.
+- Paying for fal credits when any promotional balance is unavailable or runs out.
+- Reworking the media API integration because Magic Hour and fal use different endpoints and request formats.
+
+So we keep the current setup to avoid adding another paid service and to continue using the existing Magic Hour connection. This is a practical cost decision, not a claim that fal models are technically worse.
+
+**In short:** Vercel AI SDK connects the text LLM providers. Magic Hour creates and edits media. We keep Magic Hour because it is already integrated and fits the project's current credit budget.
 
 ## How the app works
 
@@ -94,7 +107,7 @@ You enter a prompt or upload media
   Show the result in GoStudio
 ```
 
-## Main mechanisms — simply explained
+## 🧩 Main mechanisms — simply explained
 
 ### 1. Orchestrator
 
@@ -130,7 +143,7 @@ Image and video generation can take time. Magic Hour returns a job identifier. G
 
 The backend checks requests against its scope and prompt-injection rules before sending work to the media service. These checks help prevent unrelated or unsafe instructions from controlling the app.
 
-## Models currently configured
+## 🎨 Models currently configured
 
 These are the default model IDs in the backend environment configuration. Actual availability and cost depend on Magic Hour's current service and your account.
 
@@ -141,7 +154,7 @@ These are the default model IDs in the backend environment configuration. Actual
 | Video generation | Magic Hour | `minimax-h3` |
 | Video editing | Magic Hour | `ltx-2.5` |
 
-## API credits and costs
+## 💳 API credits and costs
 
 GoStudio uses separate services for text and media:
 
@@ -152,13 +165,15 @@ GoStudio uses separate services for text and media:
 Check the provider dashboards before generating. Free offers, credits, model availability, and prices can change.
 
 Useful links:
+- [fal.ai model API pricing](https://fal.ai/docs/documentation/model-apis/pricing) — prepaid, usage-based billing.
+- [fal.ai pricing](https://fal.ai/pricing)
 - [Free.ai API](https://free.ai/api/)
 - [Free.ai developer plans](https://free.ai/developer/)
 - [Magic Hour pricing](https://magichour.ai/pricing)
 - [Magic Hour FAQ](https://magichour.ai/faq)
 - [Magic Hour API pricing help](https://help.magichour.ai/en/articles/8350794-api-pricing-calculator-credit-packs-and-auto-reload)
 
-## Technology stack
+## 🛠️ Technology stack
 
 - HTML, CSS, and JavaScript — frontend
 - Node.js — backend runtime
@@ -169,67 +184,26 @@ Useful links:
 - Multer — uploaded file handling
 - Render — deployment
 
-## Run locally
+## 🚀 Run locally
 
-### Requirements
-
-- Node.js 18 or newer (Node.js 20+ recommended)
-- An API key for one supported text provider
-- At least one Magic Hour API key with available credits
-
-### 1. Clone the repository
+You need **Node.js 18+**, one supported text-provider API key, and a Magic Hour API key.
 
 ```bash
 git clone https://github.com/rnaveenpatil/gostudio-imagination.git
-cd gostudio-imagination
-```
-
-### 2. Install backend packages
-
-```bash
-cd backend
+cd gostudio-imagination/backend
 npm install
-```
-
-### 3. Add API keys
-
-```bash
 cp .env.example .env
 ```
 
-Add your keys to `backend/.env`. Example:
-
-```env
-PORT=3000
-
-# Text LLM provider
-AI_PROVIDER=freeai
-FREE_AI_API_KEY=your_free_ai_key
-FREE_AI_BASE_URL=https://api.free.ai/v1
-FREE_AI_MODEL=auto
-
-# Magic Hour media provider
-MAGICHOUR_API_KEY=your_magic_hour_key
-MAGICHOUR_API_KEY_2=
-MAGICHOUR_API_KEY_3=
-MAGICHOUR_API_KEY_4=
-```
-
-You can configure other supported text providers and model IDs using the variables in `.env.example`. Never commit your real `.env` file or expose API keys in frontend code.
-
-### 4. Start GoStudio
+Add your text-provider key and `MAGICHOUR_API_KEY` to the new `.env` file, then start the app:
 
 ```bash
 npm start
 ```
 
-For development:
+Open **http://localhost:3000**. Use `npm run dev` if you want automatic restarts while developing.
 
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000).
+Keep your real API keys private. Never commit the `.env` file.
 
 ## Deploy on Render
 
@@ -261,7 +235,16 @@ Add your text-provider and Magic Hour keys in the Render service's **Environment
 | `GET` | `/api/video/:id` | Check video job status |
 | `GET` | `/api/video/:id/content` | Get generated video |
 
-## Project structure
+## 🖼️ Example creations
+
+Here are examples generated with GoStudio:
+
+<p align="center">
+  <img src="assets/gostudio-image-cmyayq8qp01pgik01j7h1kqrs.png" alt="GoStudio generated image example one" width="48%">
+  <img src="assets/gostudio-image-cmybpysm201gxm801scs7vpdv.png" alt="GoStudio generated image example two" width="48%">
+</p>
+
+## 📁 Project structure
 
 ```text
 .
