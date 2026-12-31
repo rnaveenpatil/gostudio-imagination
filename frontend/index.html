@@ -737,6 +737,7 @@
     const attachRemove = document.getElementById('attachRemove');
 
     const history = [];
+    let lastGeneratedMedia = null;
     const chatPreviewUrls = [];
     let pendingFile = null;
     let pendingPreviewUrl = null;
@@ -838,6 +839,7 @@
       topbar.classList.add('hidden');
       hero.classList.remove('hidden');
       history.length = 0;
+      lastGeneratedMedia = null;
       clearPendingAttachment();
       while (chatPreviewUrls.length) {
         const url = chatPreviewUrls.pop();
@@ -1143,6 +1145,7 @@
 
     function renderResponse(data) {
       if (data.type === 'image' && data.image && data.image.id) {
+        lastGeneratedMedia = { kind: 'image', id: data.image.id };
         const reply = data.reply || (data.edit ? "I'm editing your image." : "I'm generating an image for you.");
         const { content } = addMessage('bot', reply);
         const kind = data.edit ? 'Image edit' : 'Image';
@@ -1163,6 +1166,7 @@
       }
 
       if (data.type === 'video' && data.video && data.video.id) {
+        lastGeneratedMedia = { kind: 'video', id: data.video.id };
         const reply = data.reply || (data.edit ? "I'm editing your video." : "I'm generating a video for you.");
         const { content } = addMessage('bot', reply);
         const kind = data.edit ? 'Video edit' : 'Video';
@@ -1246,7 +1250,28 @@
     async function sendMessage(text, fileArg = null) {
       if (busy) return;
 
-      const taken = fileArg ? (fileArg === pendingFile ? takePendingAttachment() : { file: fileArg, previewUrl: null }) : null;
+      // Reuse the last generated result for explicit follow-up edit requests.
+      // This turns "make it brighter" into a real edit with the prior output attached.
+      let effectiveFileArg = fileArg;
+      const followUpEdit = /\\b(it|this|that|same)\\b/i.test(String(text || '')) &&
+        /\\b(edit|change|make|turn|remove|add|replace|enhance|improve|bright|dark|color|colour|crop|resize|restyle|cinematic|background|style|sharpen|blur|contrast)\\b/i.test(String(text || ''));
+      if (!effectiveFileArg && lastGeneratedMedia && followUpEdit) {
+        try {
+          const endpoint = lastGeneratedMedia.kind === 'image'
+            ? `/api/image/${encodeURIComponent(lastGeneratedMedia.id)}/content`
+            : `/api/video/${encodeURIComponent(lastGeneratedMedia.id)}/content`;
+          const mediaResponse = await fetch(endpoint);
+          if (!mediaResponse.ok) throw new Error(`Could not load previous result (${mediaResponse.status})`);
+          const blob = await mediaResponse.blob();
+          const extension = lastGeneratedMedia.kind === 'image' ? 'png' : 'mp4';
+          effectiveFileArg = new File([blob], `previous-result.${extension}`, { type: blob.type || (lastGeneratedMedia.kind === 'image' ? 'image/png' : 'video/mp4') });
+        } catch (err) {
+          addMessage('bot', `I couldn't load the previous result for editing: ${err.message}. Please attach it again.`);
+          return;
+        }
+      }
+
+      const taken = effectiveFileArg ? (effectiveFileArg === pendingFile ? takePendingAttachment() : { file: effectiveFileArg, previewUrl: null }) : null;
       const file = taken ? taken.file : null;
       const previewUrl = taken ? (taken.previewUrl || URL.createObjectURL(file)) : null;
       const raw = String(text || '').trim();
