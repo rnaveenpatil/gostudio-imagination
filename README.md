@@ -102,7 +102,7 @@ Free.ai is the default text-model provider in the environment configuration.
 - **Purpose:** Understand the request, classify the task, and improve the prompt.
 - **Why `auto`:** It is Free.ai's general chat model route. The exact underlying model can be selected by the provider, so this project does not claim that one fixed model is always used.
 
-Free.ai currently advertises a free daily pool of **30,000 tokens** for its self-hosted models, subject to its request limits and current plan rules. The free pool is for the text-model calls; it does not pay for Magic Hour jobs. Check Free.ai's live terms before relying on a quota.
+Free.ai currently advertises **30,000 free tokens per day** for its self-hosted models, with a free-plan monthly API request cap of 1,000 requests and a rate limit of 60 requests per minute. The configured `auto` route uses Free.ai's self-hosted models and is covered by that daily pool. This allowance is for the text-model provider; it does not pay for Magic Hour image or video jobs. Provider limits and model availability can change.
 
 References: [Free.ai API documentation](https://free.ai/api/) · [Free.ai developer pricing and limits](https://free.ai/developer/)
 
@@ -119,9 +119,9 @@ Magic Hour handles the actual media generation and editing. These are the defaul
 
 The model IDs can be changed through environment variables. Availability, output limits, and credit costs depend on the selected model, duration, resolution, account tier, and Magic Hour's current rules.
 
-**How credits work:** Magic Hour uses its own credit balance. A free account may receive signup credits or other rewards, but the amount and eligibility can change. There is no single guaranteed free-credit amount that this README should promise. Use the app's video estimate endpoint or Magic Hour's calculator to check the current cost before generating.
+**How credits work:** Magic Hour uses a separate credit balance from Free.ai. Magic Hour's current FAQ says its standard Basic offer includes **300 signup credits**, plus **100 credits per daily claim for up to seven total claims** (claim eligibility and lifetime limits apply). The FAQ also describes onboarding rewards that can bring the total to up to 600 credits. Check your own account's balance and claim eligibility because offers can vary. These credits are shared by the Magic Hour web app and API; they are not multiplied by creating extra API keys for the same account. Use the app's video estimate endpoint or Magic Hour's calculator to check the cost of a specific job before generating.
 
-- [Magic Hour pricing and credit packs](https://magichour.ai/pricing)
+- [Magic Hour pricing and credit packs](https://magichour.ai/pricing) · [Magic Hour free credits FAQ](https://magichour.ai/faq)
 - [Magic Hour API pricing calculator help](https://help.magichour.ai/en/articles/8350794-api-pricing-calculator-credit-packs-and-auto-reload)
 - [Z-Image Turbo API details](https://magichour.ai/api/image-generator)
 - [MiniMax H3 API details](https://magichour.ai/api/minimax-h3)
