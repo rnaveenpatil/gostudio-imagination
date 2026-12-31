@@ -18,8 +18,7 @@
       </a>
     </td>
     <td width="62%" align="center" valign="middle">
-      <p><strong>Turn your ideas into images and videos.</strong></p>
-      <p>Describe what you want, upload media, and let GoStudio handle the workflow.</p>
+      <img src="assets/Screenshot%20From%202026-12-31%2020-59-47.png" alt="GoStudio application screenshot" width="100%">
     </td>
   </tr>
 </table>
@@ -241,26 +240,14 @@ Add your text-provider and Magic Hour keys in the Render service's **Environment
 | `GET` | `/api/video/:id` | Check video job status |
 | `GET` | `/api/video/:id/content` | Get generated video |
 
-## 🖼️ Project images
+## 🖼️ Example creations
 
-All **3 images** from the `assets/` folder are displayed below. Each image appears only once in this README.
+Here are two examples created with GoStudio.
 
-<table>
-  <tr>
-    <td width="33.33%" align="center" valign="top">
-      <img src="assets/Screenshot%20From%202026-12-31%2020-59-47.png" alt="GoStudio application screenshot" width="100%">
-      <p><strong>GoStudio app</strong></p>
-    </td>
-    <td width="33.33%" align="center" valign="top">
-      <img src="assets/gostudio-image-cmyayq8qp01pgik01j7h1kqrs.png" alt="GoStudio generated image example one" width="100%">
-      <p><strong>Generated image 1</strong></p>
-    </td>
-    <td width="33.33%" align="center" valign="top">
-      <img src="assets/gostudio-image-cmybpysm201gxm801scs7vpdv.png" alt="GoStudio generated image example two" width="100%">
-      <p><strong>Generated image 2</strong></p>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="assets/gostudio-image-cmyayq8qp01pgik01j7h1kqrs.png" alt="GoStudio generated image example one" width="48%">
+  <img src="assets/gostudio-image-cmybpysm201gxm801scs7vpdv.png" alt="GoStudio generated image example two" width="48%">
+</p>
 
 ## 📁 Project structure
 
