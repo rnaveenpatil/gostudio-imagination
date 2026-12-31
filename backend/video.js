@@ -1,35 +1,23 @@
 import 'dotenv/config';
-import {
-  hasMagicHourKey,
-  magicHourRequest,
-  withMagicHourKeyRotation,
-  requestWithMagicHourFallback,
-  uploadMagicHourAsset,
-  rememberJobKey,
-  getJobKey
-} from './magichour.js';
+import { isFalConfigured, uploadFalBuffer, submitFalJob, readFalJob } from './fal.js';
 
-const DEFAULT_MODEL = process.env.MAGICHOUR_VIDEO_MODEL || 'minimax-h3';
-const DEFAULT_EDIT_MODEL = process.env.MAGICHOUR_VIDEO_EDIT_MODEL || 'ltx-2.5';
-const DEFAULT_RESOLUTION = process.env.MAGICHOUR_VIDEO_RESOLUTION || '480p';
-
+const DEFAULT_MODEL = process.env.FAL_VIDEO_MODEL || 'minimax/h3/text-to-video';
+const DEFAULT_EDIT_MODEL = process.env.FAL_VIDEO_EDIT_MODEL || 'minimax/h3/reference-to-video';
+const DEFAULT_RESOLUTION = process.env.FAL_VIDEO_RESOLUTION || '2K';
 const VIDEO_EXTENSIONS = ['mp4', 'm4v', 'mov', 'webm'];
 const MIME_TO_EXT = {
-  'video/mp4': 'mp4',
-  'video/x-m4v': 'm4v',
-  'video/quicktime': 'mov',
-  'video/webm': 'webm'
+  'video/mp4': 'mp4', 'video/x-m4v': 'm4v',
+  'video/quicktime': 'mov', 'video/webm': 'webm'
 };
 const EXT_TO_MIME = {
-  mp4: 'video/mp4',
-  m4v: 'video/x-m4v',
-  mov: 'video/quicktime',
-  webm: 'video/webm'
+  mp4: 'video/mp4', m4v: 'video/x-m4v',
+  mov: 'video/quicktime', webm: 'video/webm'
 };
-const ASPECT_RATIOS = ['16:9', '9:16', '1:1'];
+const ASPECT_RATIOS = ['16:9', '9:16', '1:1', '21:9', '4:3', '3:4'];
+const JOB_ENDPOINTS = new Map();
 
 export function isVideoConfigured() {
-  return hasMagicHourKey();
+  return isFalConfigured();
 }
 
 export function resolveVideoExtension(filename, mimetype) {
@@ -37,115 +25,68 @@ export function resolveVideoExtension(filename, mimetype) {
   const dot = name.lastIndexOf('.');
   const fromName = dot > -1 ? name.slice(dot + 1).toLowerCase() : '';
   if (VIDEO_EXTENSIONS.includes(fromName)) return fromName;
-
   const fromMime = MIME_TO_EXT[String(mimetype || '').toLowerCase()];
   if (fromMime) return fromMime;
-
   throw Object.assign(
     new Error(`Unsupported video type. Supported: ${VIDEO_EXTENSIONS.join(', ')}`),
     { status: 400, code: 'unsupported_video_type' }
   );
 }
 
-function normalizeSeconds(value, { min = 1, max = 60, fallback = 5, integer = false } = {}) {
-  let n = Number(value);
-  if (!Number.isFinite(n)) return fallback;
-  n = Math.min(max, Math.max(min, n));
-  return integer ? Math.round(n) : Number(n.toFixed(2));
+function normalizeSeconds(value, { min = 5, max = 15, fallback = 5, integer = true } = {}) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  const clamped = Math.min(max, Math.max(min, number));
+  return integer ? Math.round(clamped) : Number(clamped.toFixed(2));
 }
 
 function normalizeAspectRatio(value) {
   return ASPECT_RATIOS.includes(value) ? value : '16:9';
 }
 
-function normalizeJob(data) {
-  const rawStatus = String(data.status || 'queued').toLowerCase();
-  let status = rawStatus;
-  if (rawStatus === 'complete' || rawStatus === 'completed' || rawStatus === 'success' || rawStatus === 'succeeded') {
-    status = 'completed';
-  } else if (rawStatus === 'error' || rawStatus === 'failed' || rawStatus === 'failure') {
-    status = 'failed';
-  } else if (rawStatus === 'rendering' || rawStatus === 'in_progress' || rawStatus === 'processing') {
-    status = 'in_progress';
-  } else if (rawStatus === 'queued' || rawStatus === 'pending' || rawStatus === 'draft') {
-    status = 'queued';
-  } else if (rawStatus === 'canceled' || rawStatus === 'cancelled') {
-    status = 'canceled';
-  }
+function rememberEndpoint(id, endpoint) {
+  JOB_ENDPOINTS.set(String(id), endpoint);
+  if (JOB_ENDPOINTS.size > 2000) JOB_ENDPOINTS.delete(JOB_ENDPOINTS.keys().next().value);
+}
 
-  const progress = status === 'completed' ? 100 : status === 'in_progress' ? 50 : 10;
-
-  const downloads = Array.isArray(data.downloads) ? data.downloads : [];
-  const first = downloads[0] || null;
-  const downloadUrl =
-    first?.url ||
-    data.download?.url ||
-    (typeof data.download === 'string' ? data.download : null) ||
-    data.url ||
-    null;
-
+function normalizeJob(id, endpoint, job) {
+  const data = job.data || {};
+  const video = data.video || {};
+  const status = job.status;
   return {
-    id: data.id || data.video_id || data.task_id,
-    status,
-    model: data.model || DEFAULT_MODEL,
-    progress,
-    creditsCharged: data.credits_charged ?? data.creditsCharged ?? null,
-    downloadUrl,
-    downloadUrlExpiresAt: first?.expires_at || data.expires_at || null,
-    error: data.error?.message || data.error || null,
+    id,
+    status: status === 'completed' ? 'completed' : status === 'failed' ? 'failed' : status,
+    model: endpoint,
+    progress: status === 'completed' ? 100 : status === 'in_progress' ? 50 : 10,
+    creditsCharged: null,
+    downloadUrl: video.url || null,
+    downloadUrlExpiresAt: null,
+    error: job.error || null,
     raw: data
   };
 }
 
 export async function createVideoJob({
-  prompt,
-  model,
-  seconds,
-  duration,
-  resolution,
-  aspectRatio,
-  idempotencyKey,
-  extra = {}
+  prompt, model, seconds, duration, resolution, aspectRatio, idempotencyKey, extra = {}
 } = {}) {
-  if (!prompt) {
-    throw Object.assign(new Error('A video prompt is required'), { status: 400 });
-  }
-
-  const selectedModel = model || DEFAULT_MODEL;
-  const selectedResolution = resolution || DEFAULT_RESOLUTION;
-  const length = normalizeSeconds(seconds ?? duration, { integer: true });
-
-  const body = {
-    name: `Text to Video ${new Date().toISOString()}`,
-    model: selectedModel,
-    end_seconds: length,
+  if (!prompt) throw Object.assign(new Error('A video prompt is required'), { status: 400 });
+  const selectedModel = model?.includes('/') ? model : DEFAULT_MODEL;
+  const length = normalizeSeconds(seconds ?? duration);
+  const submitted = await submitFalJob(selectedModel, {
+    prompt,
+    duration: length,
     aspect_ratio: normalizeAspectRatio(aspectRatio),
-    resolution: selectedResolution,
-    style: { prompt },
+    resolution: DEFAULT_RESOLUTION,
     ...extra
-  };
-
-  const result = await withMagicHourKeyRotation(async (apiKey) => {
-    const data = await magicHourRequest(
-      '/v1/text-to-video',
-      {
-        method: 'POST',
-        body: JSON.stringify(body),
-        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}
-      },
-      apiKey
-    );
-    return { data, apiKey };
   });
-
-  rememberJobKey(result.data.id, result.apiKey);
+  rememberEndpoint(submitted.id, selectedModel);
   return {
-    id: result.data.id,
+    id: submitted.id,
     status: 'queued',
     model: selectedModel,
-    resolution: selectedResolution,
+    resolution: DEFAULT_RESOLUTION,
     seconds: length,
-    creditsCharged: result.data.credits_charged ?? result.data.creditsCharged ?? null,
+    creditsCharged: null,
     downloadUrl: null,
     progress: 10,
     error: null
@@ -153,64 +94,33 @@ export async function createVideoJob({
 }
 
 export async function editVideoFromBuffer({
-  prompt,
-  buffer,
-  filename,
-  mimetype,
-  duration,
-  model,
-  resolution,
-  idempotencyKey
+  prompt, buffer, filename, mimetype, duration, model, resolution, idempotencyKey
 } = {}) {
-  if (!buffer || !buffer.length) {
-    throw Object.assign(new Error('A video file is required for editing'), { status: 400 });
-  }
-  if (!prompt) {
-    throw Object.assign(new Error('An edit instruction is required'), { status: 400 });
-  }
-
+  if (!buffer?.length) throw Object.assign(new Error('A video file is required for editing'), { status: 400 });
+  if (!prompt) throw Object.assign(new Error('An edit instruction is required'), { status: 400 });
   const extension = resolveVideoExtension(filename, mimetype);
-  const selectedModel = model || DEFAULT_EDIT_MODEL;
-  const selectedResolution = resolution || DEFAULT_RESOLUTION;
-  const length = normalizeSeconds(duration, { min: 0.5, max: 60, fallback: 5 });
-
-  const body = {
-    name: `AI Video Edit ${new Date().toISOString()}`,
-    start_seconds: 0,
-    end_seconds: length,
-    model: selectedModel,
-    resolution: selectedResolution,
-    style: { prompt }
-  };
-
-  const result = await withMagicHourKeyRotation(async (apiKey) => {
-    const asset = await uploadMagicHourAsset({
-      apiKey,
-      type: 'video',
-      extension,
-      buffer,
-      contentType: EXT_TO_MIME[extension] || 'application/octet-stream'
+  const length = normalizeSeconds(duration, { min: 2, max: 15, fallback: 5, integer: false });
+  if (Number(duration) > 15) {
+    throw Object.assign(new Error('fal MiniMax H3 reference editing supports source clips up to 15 seconds. Trim the video to 15 seconds or less and try again.'), {
+      status: 400, code: 'video_edit_duration_limit'
     });
-    const data = await magicHourRequest(
-      '/v1/ai-video-editor',
-      {
-        method: 'POST',
-        body: JSON.stringify({ ...body, assets: { video_file_path: asset.filePath } }),
-        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}
-      },
-      apiKey
-    );
-    return { data, apiKey };
+  }
+  const videoUrl = await uploadFalBuffer(buffer, filename || `upload.${extension}`, EXT_TO_MIME[extension] || mimetype);
+  const selectedModel = model?.includes('/') ? model : DEFAULT_EDIT_MODEL;
+  const submitted = await submitFalJob(selectedModel, {
+    prompt: `Edit Video 1 according to these instructions: ${prompt}. Preserve the original subject, scene, and all elements not explicitly requested to change.`,
+    reference_video_urls: [videoUrl],
+    duration: length,
+    resolution: DEFAULT_RESOLUTION
   });
-
-  rememberJobKey(result.data.id, result.apiKey);
+  rememberEndpoint(submitted.id, selectedModel);
   return {
-    id: result.data.id,
+    id: submitted.id,
     status: 'queued',
     model: selectedModel,
-    resolution: selectedResolution,
+    resolution: DEFAULT_RESOLUTION,
     seconds: length,
-    creditsCharged: result.data.credits_charged ?? result.data.creditsCharged ?? null,
+    creditsCharged: null,
     downloadUrl: null,
     progress: 10,
     error: null
@@ -218,51 +128,44 @@ export async function editVideoFromBuffer({
 }
 
 export async function getVideoJob(id) {
-  const data = await magicHourRequest(
-    `/v1/video-projects/${encodeURIComponent(id)}`,
-    { method: 'GET' },
-    getJobKey(id)
-  );
-  const job = normalizeJob(data);
-  if (!job.id) job.id = id;
-  return job;
+  const candidates = [...new Set([JOB_ENDPOINTS.get(String(id)), DEFAULT_MODEL, DEFAULT_EDIT_MODEL].filter(Boolean))];
+  let lastError;
+  for (const endpoint of candidates) {
+    try {
+      const job = await readFalJob(endpoint, id);
+      return normalizeJob(id, endpoint, job);
+    } catch (err) {
+      lastError = err;
+      if (![400, 404].includes(Number(err.status))) throw err;
+    }
+  }
+  throw lastError || new Error('Video job not found');
 }
 
 export async function waitForVideoJob(id, { timeoutMs = 600000, intervalMs = 3000 } = {}) {
   const deadline = Date.now() + timeoutMs;
   let last;
-
   while (Date.now() < deadline) {
     last = await getVideoJob(id);
-    if (last.status === 'completed' || last.status === 'failed' || last.status === 'canceled') {
-      return last;
-    }
-    await new Promise((r) => setTimeout(r, intervalMs));
+    if (['completed', 'failed', 'canceled'].includes(last.status)) return last;
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
   }
-
   return last;
 }
 
 export async function estimateVideo({ model, seconds = 5, resolution } = {}) {
-  const length = normalizeSeconds(seconds, { integer: true });
-  const params = new URLSearchParams({
-    tool: 'text-to-video',
-    end_seconds: String(length),
-    model: model || DEFAULT_MODEL,
-    resolution: resolution || DEFAULT_RESOLUTION
-  });
-  const data = await requestWithMagicHourFallback(`/v1/estimate/video?${params.toString()}`, {
-    method: 'GET'
-  });
-
+  const length = normalizeSeconds(seconds);
+  const endpoint = model?.includes('/') ? model : DEFAULT_MODEL;
+  const estimatedCostUsd = length * 0.13;
   return {
-    provider: 'magichour',
+    provider: 'fal',
     tool: 'text-to-video',
-    model: data.model || model || DEFAULT_MODEL,
-    resolution: data.resolution || resolution || DEFAULT_RESOLUTION,
+    model: endpoint,
+    resolution: DEFAULT_RESOLUTION,
     seconds: length,
-    estimated_credits: data.estimated_credits,
-    note: 'No credits are charged for an estimate. Credits are charged when the video job is queued.'
+    estimated_credits: null,
+    estimated_cost_usd: Number(estimatedCostUsd.toFixed(2)),
+    note: 'Estimate uses the published MiniMax H3 2K rate of $0.13/second. Actual cost depends on the selected fal endpoint and current pricing.'
   };
 }
 
@@ -274,14 +177,11 @@ export async function getVideoContent(id) {
       { status: job.status === 'failed' ? 404 : 409 }
     );
   }
-
-  const upstream = await fetch(job.downloadUrl, {
-    headers: { accept: 'video/*,*/*' }
-  });
+  const upstream = await fetch(job.downloadUrl, { headers: { accept: 'video/*,*/*' } });
   if (!upstream.ok || !upstream.body) {
-    const err = new Error(`Magic Hour video download failed (${upstream.status})`);
-    err.status = upstream.status || 502;
-    throw err;
+    const error = new Error(`fal.ai video download failed (${upstream.status})`);
+    error.status = upstream.status || 502;
+    throw error;
   }
   return upstream;
 }
