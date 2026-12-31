@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { isFalConfigured, uploadFalBuffer, submitFalJob, readFalJob } from './fal.js';
+import { isFalConfigured, uploadFalBuffer, submitFalJob, readFalJob, decodeFalJobId } from './fal.js';
 
 const DEFAULT_MODEL = process.env.FAL_VIDEO_MODEL || 'minimax/h3/text-to-video';
 const DEFAULT_EDIT_MODEL = process.env.FAL_VIDEO_EDIT_MODEL || 'kling/v4/video-to-video/edit';
@@ -111,7 +111,7 @@ export async function editVideoFromBuffer({
     prompt: `Edit @Video1 according to these instructions: ${prompt}. Preserve the original subject, scene, and all elements not explicitly requested to change.`,
     video_url: videoUrl,
     duration: length,
-    resolution: DEFAULT_RESOLUTION,
+    resolution: EDIT_RESOLUTION,
     keep_audio: true
   });
   rememberEndpoint(submitted.id, selectedModel);
@@ -119,7 +119,7 @@ export async function editVideoFromBuffer({
     id: submitted.id,
     status: 'queued',
     model: selectedModel,
-    resolution: DEFAULT_RESOLUTION,
+    resolution: EDIT_RESOLUTION,
     seconds: length,
     creditsCharged: null,
     downloadUrl: null,
@@ -129,7 +129,8 @@ export async function editVideoFromBuffer({
 }
 
 export async function getVideoJob(id) {
-  const candidates = [...new Set([JOB_ENDPOINTS.get(String(id)), DEFAULT_MODEL, DEFAULT_EDIT_MODEL].filter(Boolean))];
+  const decoded = decodeFalJobId(id);
+  const candidates = [...new Set([decoded?.endpoint, JOB_ENDPOINTS.get(String(id)), DEFAULT_MODEL, DEFAULT_EDIT_MODEL].filter(Boolean))];
   let lastError;
   for (const endpoint of candidates) {
     try {
