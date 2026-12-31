@@ -53,6 +53,17 @@ export function isInsufficientCreditsError(err) {
   return /insufficient\s+credits|not enough\s+credits|no credits|credit balance|out of credits/.test(message);
 }
 
+// Retry only explicit account-level rejections. A timeout, connection loss,
+// HTTP 408/409 or 5xx may happen after a paid job was accepted.
+export function shouldRotateMagicHourKey(err) {
+  if (!err) return false;
+  const code = String(err.code || '').toLowerCase();
+  const message = String(err.message || '').toLowerCase();
+  if (code === 'insufficient_credits' || code === 'insufficient credits' ||
+      /insufficient\\s+credits|not enough\\s+credits|no credits|credit balance|out of credits/.test(message)) return true;
+  return [401, 402, 403, 429].includes(Number(err.status));
+}
+
 function allKeysOutOfCreditsError(lastErr) {
   const err = new Error('All configured Magic Hour API keys are out of credits. Add credits or another API key.');
   err.status = 402;
@@ -127,6 +138,22 @@ export async function withMagicHourKeyRotation(operation) {
 
 export async function requestWithMagicHourFallback(path, options = {}) {
   return withMagicHourKeyRotation((apiKey) => magicHourRequest(path, options, apiKey));
+}
+
+// Read-only lookups can safely try other keys after a restart loses JOB_KEYS.
+export async function magicHourReadWithKeyFallback(path, options = {}, preferredKey = null) {
+  const candidates = [...new Set([preferredKey, ...KEYS].filter(Boolean))];
+  if (!candidates.length) throw Object.assign(new Error('MAGICHOUR_API_KEY is not configured'), { status: 503 });
+  let lastErr;
+  for (const apiKey of candidates) {
+    try {
+      return await magicHourRequest(path, options, apiKey);
+    } catch (err) {
+      lastErr = err;
+      if (![401, 403, 404].includes(Number(err.status))) throw err;
+    }
+  }
+  throw lastErr;
 }
 
 export async function uploadMagicHourAsset({
