@@ -17,10 +17,9 @@
         <img src="https://img.shields.io/badge/VIEW_SOURCE- GITHUB-24292F?style=for-the-badge&logo=github" alt="View source on GitHub">
       </a>
     </td>
-    <td width="62%" align="center">
-      <a href="https://gostudio-imagination.onrender.com/">
-        <img src="assets/Screenshot%20From%202026-12-31%2020-59-47.png" alt="GoStudio application preview" width="100%">
-      </a>
+    <td width="62%" align="center" valign="middle">
+      <p><strong>Turn your ideas into images and videos.</strong></p>
+      <p>Describe what you want, upload media, and let GoStudio handle the workflow.</p>
     </td>
   </tr>
 </table>
@@ -78,30 +77,41 @@ So we keep the current setup to avoid adding another paid service and to continu
 
 ## How the app works
 
-Think of GoStudio as a simple pipeline:
+This flowchart shows how a request moves through GoStudio, from your prompt to the finished media.
 
-1. ✍️ **You send a prompt or upload an image/video.**
-2. 🌐 **Express backend** receives the request and passes it to the orchestrator.
-3. 🧠 **Text LLM — `MODEL_FAST`** understands the request and decides: image, video, chat, or refuse. Code-based guardrails also check for prompt-injection attempts.
-4. ✨ **Text LLM — `MODEL_DEFAULT`** improves the prompt when media generation or editing is needed.
-5. 🎨 **Magic Hour** uses the selected media model to generate or edit the image/video.
-6. ⏳ **Job tracking** checks Magic Hour until the task finishes. This is API polling, not another AI model.
-7. 🖥️ **GoStudio frontend** displays the result.
+```mermaid
+flowchart TD
+    A["✍️ User enters prompt or uploads media"] --> B["🌐 Express backend"]
+    B --> C["🧠 Orchestrator"]
+    C --> D["🛡️ Guardrails<br/>Code checks + LLM rules"]
+    D --> E["🤖 Text LLM: MODEL_FAST<br/>Understands the request"]
+    E --> F{"What does the user need?"}
+    F -->|Image or image edit| G["✨ Text LLM: MODEL_DEFAULT<br/>Improves the prompt"]
+    F -->|Video or video edit| G
+    F -->|Chat| H["💬 Text LLM: MODEL_DEFAULT<br/>Creates a short reply"]
+    G --> I{"Media task"}
+    I -->|Generate image| J["🖼️ Magic Hour<br/>z-image-turbo"]
+    I -->|Edit image| K["🖼️ Magic Hour<br/>flux-2-klein"]
+    I -->|Generate video| L["🎬 Magic Hour<br/>minimax-h3"]
+    I -->|Edit video| M["🎬 Magic Hour<br/>ltx-2.5"]
+    J --> N["⏳ Check job status"]
+    K --> N
+    L --> N
+    M --> N
+    N --> O["✅ Show result in GoStudio"]
+    H --> O
+```
 
-### Which model does each job?
+### Models at a glance
 
-| Job | Model used |
+| Stage | Model |
 | --- | --- |
-| Understand the request | Text provider model: `MODEL_FAST` |
-| Improve the prompt | Text provider model: `MODEL_DEFAULT` |
-| Generate image | Magic Hour: `z-image-turbo` by default |
-| Edit image | Magic Hour: `flux-2-klein` by default |
-| Generate video | Magic Hour: `minimax-h3` by default |
-| Edit video | Magic Hour: `ltx-2.5` by default |
+| 🧠 Understand request | Text LLM — `MODEL_FAST` |
+| ✍️ Improve prompt | Text LLM — `MODEL_DEFAULT` |
+| 🖼️ Generate / edit image | Magic Hour — `z-image-turbo` / `flux-2-klein` |
+| 🎬 Generate / edit video | Magic Hour — `minimax-h3` / `ltx-2.5` |
 
-The text provider is selected with `AI_PROVIDER` (Free.ai by default; Inferway, OpenAI, and OpenRouter are also supported). Model names can be changed in `backend/.env`. The Magic Hour defaults can also be overridden there.
-
-**Note:** Guardrails use code checks and LLM instructions, not a separate AI model. Job tracking and displaying results do not use an AI model either.
+*These are the default model IDs. You can change them in `backend/.env`. Guardrails use code checks and LLM instructions; checking job status and displaying results do not require another AI model.*
 
 ## 🧩 Main mechanisms — simply explained
 
@@ -231,15 +241,26 @@ Add your text-provider and Magic Hour keys in the Render service's **Environment
 | `GET` | `/api/video/:id` | Check video job status |
 | `GET` | `/api/video/:id/content` | Get generated video |
 
-## 🖼️ Images in `assets/`
+## 🖼️ Project images
 
-The `assets/` folder contains **3 images**. All three are shown below.
+All **3 images** from the `assets/` folder are displayed below. Each image appears only once in this README.
 
-<p align="center">
-  <img src="assets/Screenshot%20From%202026-12-31%2020-59-47.png" alt="GoStudio application screenshot" width="32%">
-  <img src="assets/gostudio-image-cmyayq8qp01pgik01j7h1kqrs.png" alt="GoStudio generated image example one" width="32%">
-  <img src="assets/gostudio-image-cmybpysm201gxm801scs7vpdv.png" alt="GoStudio generated image example two" width="32%">
-</p>
+<table>
+  <tr>
+    <td width="33.33%" align="center" valign="top">
+      <img src="assets/Screenshot%20From%202026-12-31%2020-59-47.png" alt="GoStudio application screenshot" width="100%">
+      <p><strong>GoStudio app</strong></p>
+    </td>
+    <td width="33.33%" align="center" valign="top">
+      <img src="assets/gostudio-image-cmyayq8qp01pgik01j7h1kqrs.png" alt="GoStudio generated image example one" width="100%">
+      <p><strong>Generated image 1</strong></p>
+    </td>
+    <td width="33.33%" align="center" valign="top">
+      <img src="assets/gostudio-image-cmybpysm201gxm801scs7vpdv.png" alt="GoStudio generated image example two" width="100%">
+      <p><strong>Generated image 2</strong></p>
+    </td>
+  </tr>
+</table>
 
 ## 📁 Project structure
 
