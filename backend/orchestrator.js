@@ -22,7 +22,7 @@ const PROVIDERS = {
     defaultModel: process.env.MODEL_DEFAULT || 'gpt-4o-mini'
   },
   openrouter: {
-    baseURL: process.env.OPENAI_BASE_URL || 'https://openrouter.ai/api/v1',
+    baseURL: process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
     apiKey: () => process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY,
     defaultModel: process.env.MODEL_DEFAULT || 'openai/gpt-4o-mini'
   }
@@ -432,7 +432,7 @@ export async function orchestrateChat({ message, history = [], model, task, atta
           action: 'edit_image',
           edit: true,
           reply: `Sorry, image editing is not configured on the server yet.`,
-          provider: 'magichour',
+          provider: 'fal',
           configured: false
         };
       }
@@ -458,8 +458,8 @@ export async function orchestrateChat({ message, history = [], model, task, atta
             error: null
           },
           attachment: attachmentInfo,
-          provider: 'magichour',
-          model: process.env.MAGICHOUR_EDIT_MODEL || 'flux-2-klein',
+          provider: 'fal',
+          model: process.env.FAL_IMAGE_EDIT_MODEL || 'fal-ai/z-image/turbo/image-to-image',
           configured: true
         };
       } catch (err) {
@@ -470,7 +470,7 @@ export async function orchestrateChat({ message, history = [], model, task, atta
           reply: `Sorry, I could not edit that image: ${err.message}`,
           prompt,
           attachment: attachmentInfo,
-          provider: 'magichour',
+          provider: 'fal',
           configured: true
         };
       }
@@ -484,7 +484,7 @@ export async function orchestrateChat({ message, history = [], model, task, atta
         reply: `Sorry, video editing is not configured on the server yet.`,
         prompt,
         attachment: attachmentInfo,
-        provider: 'magichour',
+        provider: 'fal',
         configured: false
       };
     }
@@ -496,7 +496,7 @@ export async function orchestrateChat({ message, history = [], model, task, atta
         mimetype: attachment.mimetype,
         duration: attachment.duration
       });
-      const videoModel = job.model || process.env.MAGICHOUR_VIDEO_EDIT_MODEL || 'ltx-2.5';
+      const videoModel = job.model || process.env.FAL_VIDEO_EDIT_MODEL || 'minimax/h3/reference-to-video';
       return {
         type: 'video',
         action: 'edit_video',
@@ -514,7 +514,7 @@ export async function orchestrateChat({ message, history = [], model, task, atta
           error: job.error || null
         },
         attachment: attachmentInfo,
-        provider: 'magichour',
+        provider: 'fal',
         model: videoModel,
         configured: true
       };
@@ -526,7 +526,7 @@ export async function orchestrateChat({ message, history = [], model, task, atta
         reply: `Sorry, I could not edit that video: ${err.message}`,
         prompt,
         attachment: attachmentInfo,
-        provider: 'magichour',
+        provider: 'fal',
         configured: true
       };
     }
@@ -553,8 +553,8 @@ export async function orchestrateChat({ message, history = [], model, task, atta
           creditsCharged: job.creditsCharged,
           error: null
         },
-        provider: 'magichour',
-        model: process.env.MAGICHOUR_IMAGE_MODEL || 'z-image-turbo',
+        provider: 'fal',
+        model: process.env.FAL_IMAGE_MODEL || 'fal-ai/z-image/turbo',
         configured: true
       };
     } catch (err) {
@@ -563,7 +563,7 @@ export async function orchestrateChat({ message, history = [], model, task, atta
         action: 'image',
         reply: `Sorry, I could not generate that image: ${err.message}`,
         prompt,
-        provider: 'magichour',
+        provider: 'fal',
         configured: true
       };
     }
@@ -577,7 +577,7 @@ export async function orchestrateChat({ message, history = [], model, task, atta
     const prompt = await enhancePrompt(client, originalPrompt, 'video', { history });
     try {
       const job = await createVideoJob({ prompt });
-      const videoModel = job.model || process.env.MAGICHOUR_VIDEO_MODEL || 'minimax-h3';
+      const videoModel = job.model || process.env.FAL_VIDEO_MODEL || 'minimax/h3/text-to-video';
       return {
         type: 'video',
         action: 'video',
@@ -593,7 +593,7 @@ export async function orchestrateChat({ message, history = [], model, task, atta
           creditsCharged: job.creditsCharged ?? null,
           error: job.error || null
         },
-        provider: 'magichour',
+        provider: 'fal',
         model: videoModel,
         configured: true
       };
@@ -603,7 +603,7 @@ export async function orchestrateChat({ message, history = [], model, task, atta
         action: 'video',
         reply: `Sorry, I could not start generating that video: ${err.message}`,
         prompt,
-        provider: 'magichour',
+        provider: 'fal',
         configured: true
       };
     }
