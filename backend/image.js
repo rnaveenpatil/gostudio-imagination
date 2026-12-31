@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { isFalConfigured, uploadFalBuffer, submitFalJob, readFalJob } from './fal.js';
+import { isFalConfigured, uploadFalBuffer, submitFalJob, readFalJob, decodeFalJobId } from './fal.js';
 
 const GENERATE_MODEL = process.env.FAL_IMAGE_MODEL || 'fal-ai/z-image/turbo';
 const EDIT_MODEL = process.env.FAL_IMAGE_EDIT_MODEL || 'fal-ai/z-image/turbo/image-to-image';
@@ -89,7 +89,8 @@ export async function editImageFromBuffer({
 }
 
 export async function getImageJob(id) {
-  const candidates = [...new Set([JOB_ENDPOINTS.get(String(id)), GENERATE_MODEL, EDIT_MODEL].filter(Boolean))];
+  const decoded = decodeFalJobId(id);
+  const candidates = [...new Set([decoded?.endpoint, JOB_ENDPOINTS.get(String(id)), GENERATE_MODEL, EDIT_MODEL].filter(Boolean))];
   let lastError;
   for (const endpoint of candidates) {
     try {
