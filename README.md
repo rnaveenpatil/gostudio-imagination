@@ -197,7 +197,7 @@ Useful links:
 
 ## 🚀 Run locally
 
-You need **Node.js 18+**, one supported text-provider API key, and a Magic Hour API key.
+**Requirements:** Node.js 18+ and API keys for one text provider plus Magic Hour.
 
 ```bash
 git clone https://github.com/rnaveenpatil/gostudio-imagination.git
@@ -206,15 +206,23 @@ npm install
 cp .env.example .env
 ```
 
-Add your text-provider key and `MAGICHOUR_API_KEY` to the new `.env` file, then start the app:
+Open `.env` and set:
+
+- `AI_PROVIDER`: choose `freeai`, `inferway`, `openai`, or `openrouter`.
+- The matching text-provider key: `FREE_AI_API_KEY`, `INFERWAY_API_KEY`, `OPENAI_API_KEY`, or `OPENROUTER_API_KEY`.
+- `MAGICHOUR_API_KEY`: required for image and video generation/editing.
+
+Then run:
 
 ```bash
 npm start
 ```
 
-Open **http://localhost:3000**. Use `npm run dev` if you want automatic restarts while developing.
+Open **http://localhost:3000**. For development with automatic restarts, run `npm run dev`.
 
-Keep your real API keys private. Never commit the `.env` file.
+**Optional settings:** `MODEL_DEFAULT`, `MODEL_FAST`, and `MODEL_SMART` override text model roles. Provider base URLs, `SYSTEM_PROMPT`, extra Magic Hour keys, and media model IDs can also be changed in `.env`. Defaults are already provided in `.env.example`.
+
+Keep `.env` private and never commit real API keys.
 
 ## Deploy on Render
 
