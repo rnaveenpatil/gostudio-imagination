@@ -239,14 +239,26 @@ Add your text-provider and Magic Hour keys in the Render service's **Environment
 
 **Live app:** [https://gostudio-imagination.onrender.com/](https://gostudio-imagination.onrender.com/)
 
-## 🖼️ Example creations
+## 🖼️ Example creations and prompts
 
-Here are two examples created with GoStudio.
+The app screenshot above shows a complete text-to-image example: the user's prompt, GoStudio's enhanced prompt, and the generated result. Here are two more generated image outputs.
 
 <p align="center">
   <img src="assets/gostudio-image-cmyayq8qp01pgik01j7h1kqrs.png" alt="GoStudio generated image example one" width="48%">
   <img src="assets/gostudio-image-cmybpysm201gxm801scs7vpdv.png" alt="GoStudio generated image example two" width="48%">
 </p>
+
+### Try the other supported workflows
+
+These are example prompts you can try in the app. For editing, attach the source file first.
+
+| Workflow | Example prompt |
+| --- | --- |
+| 🎬 Text to video | "A cinematic drone shot flying over the Western Ghats at sunrise, with mist moving through the green hills." |
+| 🖼️ Edit an image | "Keep the person unchanged, replace the background with a beach at sunset, and match the lighting naturally." |
+| 🎞️ Edit a video | "Keep the main subject unchanged, make the colors warmer, and add a smooth cinematic look." |
+
+**Editing note:** GoStudio edits media that you upload with the request. It does not edit a previous generated result unless you attach that result again.
 
 ## 📁 Project structure
 
