@@ -277,6 +277,37 @@ These are example prompts you can try in the app. For editing, attach the source
     └── package.json        # Backend dependencies
 ```
 
+## V1 prototype and V2 product direction
+
+**V1 is the working prototype built in this project.** It demonstrates one text-LLM-powered orchestrator that understands a user's request, improves the prompt, chooses the relevant workflow and configured media model, and coordinates image/video generation or editing. It is a prototype, not a finished production product.
+
+| Area | V1 — What is built, and the hard parts | V2 — What should improve |
+| --- | --- | --- |
+| **Orchestrator and text LLM** | A text LLM interprets the request and conversation context, then helps choose the task path. The hard part is that model responses can be unclear, invalid, or inconsistent; the backend has a basic fallback path, but that is not equivalent to reliable reasoning. | Make routing more dependable, handle ambiguous requests explicitly, and support multi-step creative tasks with clearer decisions. |
+| **Prompt enhancement** | The text LLM expands generation prompts and uses edit-focused instructions for uploaded media. Short or vague requests are difficult to translate into precise visual instructions, and an edit can still change more than the user intended. | Improve prompt controls, preserve user intent more consistently, and let users review or refine the enhanced prompt before execution. |
+| **Model and workflow routing** | The orchestrator selects the configured image-generation, video-generation, image-editing, or video-editing path and its configured model role. Routing depends on the available provider endpoints and configuration. | Choose providers/models using task fit, quality, speed, cost, and availability—not only fixed configuration. |
+| **Image and video generation/editing** | The prototype supports text-to-image, text-to-video, uploaded-image editing, and uploaded-video editing through Magic Hour. Output quality, supported operations, processing time, and edit precision depend on the external service. Editing requires the source media to be attached to the request. | Add stronger editing controls, more precise revisions, better consistency, and additional providers or models where they offer a real advantage. |
+| **API-key fallback** | The backend can try another configured Magic Hour key for supported rejection responses. A key failure is not always safe to retry: an ambiguous timeout may mean the provider already accepted the job, so blindly retrying could create duplicate paid work. | Add clearer provider health and error classification, safer job recovery, and duplicate-job protection before expanding automatic retries. |
+| **Background jobs and results** | The app starts asynchronous media jobs, checks their status, and displays completed results. Long-running jobs and provider delays make the experience slower; some job-to-key tracking is held in server memory and is lost on restart. | Use durable job storage and queues, show progress clearly, recover jobs after restarts, and improve notifications and result management. |
+| **Guardrails and testing** | Code checks and LLM instructions keep the assistant focused on supported creative tasks. These checks are not a guarantee against every bad or unexpected request, and the repository does not yet have an automated test suite. | Expand automated tests, strengthen input validation and content-safety handling, and monitor failures in real usage. |
+| **User experience and product features** | V1 provides a chat-style interface for submitting requests and viewing media results. It is focused on proving the core workflow rather than providing a complete creative workspace. | Add user accounts, saved projects and history, reusable workflows, usage tracking, credits, and billing only when the core experience is reliable. |
+
+### The main difficulties exposed by V1
+
+The difficult part was not simply connecting an image API and a video API. It was making the whole chain work together: interpreting natural-language requests, improving prompts without changing the user's intent, selecting the right workflow, dealing with provider-specific failures and credit limits, waiting for asynchronous jobs, and returning the correct result. External API behaviour and processing times are outside the app's control. The current fallback is deliberately limited because retrying an ambiguous failure can start and charge for the same job twice.
+
+### What V2 should prioritize
+
+Do not add features just to make the roadmap look bigger. The sensible order is:
+
+1. **Reliability first:** improve routing, error handling, job persistence, safe retries, and automated tests.
+2. **Editing quality:** make image and video edits more predictable and preserve the parts users did not ask to change.
+3. **A usable workspace:** add saved projects, generation history, and the ability to continue working with previous results.
+4. **Product foundations:** add usage limits, credit accounting, and billing with transparent costs.
+5. **Scale and operations:** improve monitoring, performance, security, and infrastructure for more users.
+
+V2 is a proposed product direction, not a claim that these capabilities already exist.
+
 ## Current limitations
 
 - Generation and editing take time; the app checks job status while the provider processes the request.
