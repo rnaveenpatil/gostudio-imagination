@@ -8,8 +8,7 @@
   <a href="https://gostudio-imagination.onrender.com/">
     <img src="https://img.shields.io/badge/🚀_LAUNCH_APP-OPEN_GOSTUDIO-FF6B35?style=for-the-badge&logo=rocket&logoColor=white" alt="Launch GoStudio">
   </a>
-  <a href="https://github.com/rnaveenpatil/gostudio-imagination">
-    <img src="https://img.shields.io/badge/VIEW_SOURCE-GITHUB-24292F?style=for-the-badge&logo=github" alt="View source on GitHub">
+
   </a>
 </p>
 
