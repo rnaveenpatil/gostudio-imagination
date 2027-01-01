@@ -48,26 +48,33 @@ GoStudio separates **understanding the request** from **creating the media**:
 
 This separation lets GoStudio use text models for language tasks and dedicated media models for image/video work.
 
-### 💸 Why this approach keeps costs low
+### 💸 Why we chose this setup
 
-The project is designed to use **available free-tier and promotional credits first**, rather than depend on a paid media API such as fal.ai.
+The project uses separate services for language understanding and media generation:
 
-- **Text AI:** Free.ai is the default provider. The app also supports Inferway, OpenAI, and OpenRouter; one provider is selected for a run.
-- **Media AI:** Magic Hour handles image and video generation/editing.
-- **Credit-aware key rotation:** the backend can use multiple configured Magic Hour API keys. If a request is rejected because of authentication, available-credit, permission, or rate-limit conditions, it can try the next configured key.
-- **Why this helps:** when the configured keys have separate available free or promotional balances, GoStudio can use those balances in sequence instead of immediately depending on a paid fal.ai integration.
+- **Text AI:** The Vercel AI SDK connects the application to the selected text provider (Free.ai by default; Inferway, OpenAI, and OpenRouter are also supported). The configured provider and model roles are controlled through environment variables.
+- **Media AI:** Magic Hour API performs the actual image/video generation and editing.
+- **Our orchestration layer:** Custom application logic coordinates the request, selects the task path and model roles, enhances prompts, calls the required media operation, and handles the result.
 
-The goal is to keep usage at **no additional API cost while free credits are available**. This is not unlimited free generation: free credits, promotions, and provider limits depend on each service and can run out or change. Multiple keys connected to the same account share that account's credit balance.
+During our testing setup, an eligible Magic Hour account provided an initial allocation of 300 credits after account registration. We configured API keys from separate accounts so that, when one account's key is rejected for a supported account/API condition, the system can try another configured account's key. Credit availability and promotional offers are controlled by Magic Hour and may change; this is not a promise of permanent or unlimited free usage.
 
-### Why Vercel AI SDK and Magic Hour instead of fal SDK?
+### Why we built our own orchestrator instead of using the fal Agent SDK
 
-They have different roles in this project:
+We did not use the fal Agent SDK as the application's orchestration layer. We built our own orchestration workflow using the Vercel AI SDK as the text-model integration layer, together with application code that controls the full request flow.
 
-- **Vercel AI SDK** provides a consistent interface for the text LLM workflow and supported text providers.
-- **Magic Hour API** is the media service currently integrated for image/video generation and editing.
-- **fal.ai** provides its own hosted media models and credit-based API. It is a separate service, not a drop-in replacement for either the current text-provider integration or Magic Hour.
+Our custom orchestration layer handles:
 
-Using fal.ai would add another service and its own credit balance. GoStudio instead keeps the existing Magic Hour integration and uses its available free/promotional credits through the key-rotation mechanism. The decision is about keeping the project's API usage cost as close to zero as the available free credits allow—not about claiming that one provider's models are universally better.
+- 🧠 **Request understanding:** interprets the latest user request and relevant conversation context.
+- 🔀 **Task routing:** chooses image generation, video generation, image editing, video editing, chat, or refusal.
+- 🧩 **Model selection:** uses configured fast/default model roles for the relevant text tasks.
+- ✨ **Prompt enhancement:** prepares generation prompts and edit-specific instructions.
+- 🛠️ **Tool/API coordination:** calls the appropriate Magic Hour image or video operation.
+- 🔄 **API-key fallback:** tries another configured Magic Hour account key after supported account/API rejections.
+- ⏳ **Job tracking and result handling:** checks asynchronous media jobs and returns the result to the app.
+
+The Vercel AI SDK provides the interface for calling the text model; the routing, workflow decisions, prompt logic, and fallback behaviour are implemented in our own application code. Magic Hour supplies the media-generation and editing APIs.
+
+We chose this approach to control the orchestration logic ourselves and use the available Magic Hour account credits during testing, rather than build the application around fal's separate credit-based media API. This is an architectural and cost-flexibility decision, not a claim that fal is incapable of orchestration or that its models are inferior.
 
 ## How the app works
 
@@ -125,13 +132,20 @@ For editing, a separate edit-focused prompt instruction tells the model to prese
 
 GoStudio combines code-based prompt-injection pattern checks with system instructions for the text model. The assistant is restricted to image/video creation, editing, and brief related conversation. These checks are part of the orchestration layer; there is no separate guardrail AI model.
 
-### 🔁 4. API key fallback — using available free credits
+### 🔁 4. API-key fallback — keeping testing reliable
 
-The media integration can hold multiple Magic Hour API keys. When a request receives a supported rejection (such as an authentication, credit, permission, or rate-limit response), GoStudio tries the next configured key.
+For testing, we configured Magic Hour API keys from separate accounts. During our setup, an eligible account provided an initial 300-credit allocation. If a request is rejected for a supported condition—such as an authentication, insufficient-credit, permission, or rate-limit response—the backend automatically tries the next configured account key.
 
-This is intended to make use of separate accounts' available free or promotional credits and reduce the need for paid API usage. It does not create extra credits: keys belonging to the same account use the same account balance. If every configured key is exhausted or rejected, the media request cannot proceed until credits or access become available again.
+| Situation | What GoStudio does |
+| --- | --- |
+| ✅ The current API key works | Continues with that account |
+| 🔐 Authentication or permission rejection | Tries the next configured key |
+| 💳 Insufficient credits | Tries the next configured key |
+| 🚦 Rate-limit rejection | Tries the next configured key |
+| ⚠️ Ambiguous timeout or server error | Does not automatically retry, because the provider may already have accepted the paid job |
+| ❌ All configured keys are rejected | Returns an error; the request cannot continue |
 
-The backend avoids rotating keys after ambiguous timeouts or server failures, because the provider may already have accepted the generation job. Retrying such a request could start a second job and consume credits twice.
+The fallback is intended to make testing more reliable when one configured account cannot process a request. It is not a way to create extra credits: multiple keys from the same account share one balance. Each separate account has its own balance, subject to the provider's eligibility, terms, and current credit policy. The 300-credit allocation describes the testing setup and is not a guarantee of an ongoing free allowance.
 
 ### ⏳ 5. Background job tracking — waiting for the result
 
